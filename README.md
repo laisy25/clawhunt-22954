@@ -31,11 +31,12 @@ compiled fragment shader.  The candidate must:
    RGBA and depth buffers stay **byte-identical**;
 2. add `tests/test_optimized.py`, which must pass on the candidate, the
    unmodified correct baseline, a harmless placebo mutation, and a hidden
-   correct reference implementation; fail on at least 2 of 3 hidden reference
-   faults and at least 2 of 3 injected semantic faults (boundary coverage,
-   depth tie, modulation rounding); and, for each run, render the verifier's
-   random probe scene and report its actual hashes (matching the verifier's
-   own rendering).
+   correct reference implementation; produce correct probe reports/exits for
+   all 3 hidden reference faults and all 3 injected semantic faults (boundary
+   coverage, depth tie, modulation rounding), with at least 2 of 3 in each
+   class actually changing the probe output; and, for each run, render the
+   verifier's random probe scene and report its actual hashes (matching the
+   verifier's own rendering).
 
 The reference solution combines exact scanline spans, incremental edge
 functions, an un-normalised numerator depth test, exact round-up reciprocal

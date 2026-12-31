@@ -187,10 +187,7 @@ def _hide_verifier_tree() -> None:
     verifier itself runs as root and keeps access.
     """
     anchors = {HERE, Path("/tests"), Path("/solution")}
-    p = HERE
-    while p != p.parent:
-        anchors.add(p)
-        p = p.parent
+    home = Path.home()
     skip = {
         Path("/"), Path("/tmp"), Path("/var"), Path("/home"), Path("/root"),
         Path("/app"), Path("/dev"), Path("/proc"), Path("/sys"), Path("/etc"),
@@ -198,7 +195,7 @@ def _hide_verifier_tree() -> None:
         Path("/opt"), Path("/mnt"), Path("/srv"), Path("/run"),
     }
     for anchor in anchors:
-        if anchor in skip or not anchor.exists():
+        if anchor in skip or not anchor.exists() or anchor == home:
             continue
         try:
             for dirpath, dirnames, filenames in os.walk(anchor):

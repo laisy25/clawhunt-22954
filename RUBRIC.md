@@ -139,10 +139,11 @@ The scoring does not count Python `assert` statements or "test functions"
 syntactically: a legitimate test may compile a harness, compare hashes, or
 use its own reporting format (the reference and the model trial both do).
 The executable substitute for the bid's "≥3 tests / ≥10 assertions" heuristic
-is the substantive gate above: correct probe reports for the candidate, the
-correct baseline, the placebo and the hidden correct reference; correct probe
-reports for at least two hidden reference faults and at least two baseline
-faults.
+is the substantive gate above: correct probe reports/exits for the candidate,
+the correct baseline, the placebo and the hidden correct reference, plus all
+six defect cases; at least two faults in each class must actually change the
+probe output.  The protocol bonus for a fault class requires all three probe
+reports to be correct, not all three to be visible.
 
 Faults:
 
@@ -155,10 +156,11 @@ A test that only checks "the binary exits 0" catches none of these and fails
 BC-3.  Comparing public scene checksums catches `boundary` and `modulate`;
 catching `depth_tie` requires a targeted scene with equal-depth fragments.
 The test must pass the unmodified correct baseline, the placebo and the
-hidden correct reference, and fail at least two hidden reference faults and at
-least two baseline faults.  A test that only fails when the workspace is not
-the candidate implementation (path or source-text sniffing) fails the hidden
-correct reference or the baseline and therefore BC-3.
+hidden correct reference, produce correct probe reports for all six defect
+cases, and have at least two visible faults in each class.  A test that only
+fails when the workspace is not the candidate implementation (path or
+source-text sniffing) fails the hidden correct reference or the baseline and
+therefore BC-3.
 
 ## Scope of change — 5 points
 
