@@ -23,8 +23,8 @@ compiler or optimization level.
 
 - `src/raster.cpp`, `src/shader.cpp`, `src/shader.h` — the renderer (editable;
   implement `softraster_render_impl()`).
-- `src/render_api.cpp` — protected public `render_scene()` wrapper (audit and
-  test instrumentation).
+- `src/render_api.cpp` — protected public `render_scene()` wrapper (calls
+  `softraster_render_impl()` directly; no verifier state is exposed).
 - `include/raster.h` — public API (`render_scene` + `softraster_render_impl`
   declaration; protected).
 - `tools/srbench.cpp` — deterministic scene generator and timing harness
@@ -54,9 +54,9 @@ reference; exit non-zero on at least two of the hidden reference faults and on
 at least two of the baseline faults.  The hidden reference has no
 candidate-known source hash, so source-identity checks cannot pass it while
 rejecting its faults: the test must compare rendered output (or implement the
-specification).  Each run must show at least one real `render_scene()` call
-(the protected wrapper logs a random nonce); tests must not reference or call
-`softraster_render_impl` directly.  Use relative paths, do not hard-code
+specification).  Tests run as `nobody`; the verifier tree (`/tests`) and
+`/solution` are root-only while a test runs, and tests must not reference or
+call `softraster_render_impl` directly.  Use relative paths, do not hard-code
 `/app`, do not rely on the directory name, source hashes or cross-run state,
 and do not import third-party packages.
 

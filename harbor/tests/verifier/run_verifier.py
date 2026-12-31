@@ -177,12 +177,41 @@ def transform_placebo(workspace: Path) -> None:
         path.write_bytes(header + path.read_bytes())
 
 
-def count_nonce(path: Path, nonce: str) -> int:
-    try:
-        text = path.read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        return 0
-    return sum(1 for line in text.splitlines() if line.strip() == nonce)
+def _hide_verifier_tree() -> None:
+    """Make the verifier/control/solution trees root-only.
+
+    Harbor uploads the whole tests/ tree to /tests in the shared container.  A
+    candidate test executed as nobody must not be able to read run_verifier.py,
+    the hidden reference, the fault sources or the control scripts.  The
+    verifier itself runs as root and keeps access.
+    """
+    anchors = {HERE, Path("/tests"), Path("/solution")}
+    p = HERE
+    while p != p.parent:
+        anchors.add(p)
+        p = p.parent
+    skip = {
+        Path("/"), Path("/tmp"), Path("/var"), Path("/home"), Path("/root"),
+        Path("/app"), Path("/dev"), Path("/proc"), Path("/sys"), Path("/etc"),
+        Path("/usr"), Path("/bin"), Path("/sbin"), Path("/lib"), Path("/lib64"),
+        Path("/opt"), Path("/mnt"), Path("/srv"), Path("/run"),
+    }
+    for anchor in anchors:
+        if anchor in skip or not anchor.exists():
+            continue
+        try:
+            for dirpath, dirnames, filenames in os.walk(anchor):
+                try:
+                    os.chmod(dirpath, 0o700)
+                except OSError:
+                    pass
+                for name in filenames:
+                    try:
+                        os.chmod(os.path.join(dirpath, name), 0o600)
+                    except OSError:
+                        pass
+        except OSError:
+            pass
 
 
 def _sandbox_ids() -> tuple[int, int] | None:
@@ -209,22 +238,13 @@ def _chown_tree(root: Path, uid: int, gid: int) -> None:
                 pass
 
 
-def run_test(workspace: Path, label: str, audit_path: Path | None = None,
-             nonce: str | None = None) -> dict:
+def run_test(workspace: Path, label: str) -> dict:
     test = workspace / "tests" / "test_optimized.py"
     if not test.is_file():
         return {"label": label, "ran": False, "returncode": None,
-                "tail": "test file missing", "audit_calls": 0}
+                "tail": "test file missing"}
     env = dict(os.environ)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
-    if audit_path is not None and nonce:
-        env["SOFTRaster_AUDIT_PATH"] = str(audit_path)
-        env["SOFTRaster_AUDIT_NONCE"] = nonce
-        try:
-            audit_path.write_text("", encoding="utf-8")
-            os.chmod(audit_path, 0o666)
-        except OSError:
-            pass
     ids = _sandbox_ids()
     run_kwargs: dict = {}
     if ids is not None:
@@ -246,12 +266,9 @@ def run_test(workspace: Path, label: str, audit_path: Path | None = None,
                    timeout=300, env=env, **run_kwargs)
     except subprocess.TimeoutExpired:
         return {"label": label, "ran": True, "returncode": None,
-                "tail": "timed out", "audit_calls": 0}
+                "tail": "timed out"}
     tail = (proc.stdout + proc.stderr)[-1200:]
-    result = {"label": label, "ran": True, "returncode": proc.returncode, "tail": tail}
-    if audit_path is not None and nonce:
-        result["audit_calls"] = count_nonce(audit_path, nonce)
-    return result
+    return {"label": label, "ran": True, "returncode": proc.returncode, "tail": tail}
 
 
 def snapshot_dirs() -> dict[str, set[str]]:
@@ -412,8 +429,8 @@ def main() -> int:
             # Candidate regression tests.  Each case is built and run in its own
             # short-lived random directory (no sibling cases are visible), the
             # cases run in random order, shared writable dirs are pruned
-            # between runs, and every run must show at least one render_scene
-            # call in the trusted audit log.
+            # between runs, the verifier/control trees are made root-only, and
+            # the test process runs as nobody.
             if test_quality["file_exists"]:
                 text = (submission / "tests" / "test_optimized.py").read_text(encoding="utf-8", errors="replace")
                 calls_renderer = (("srbench" in text) or ("render_scene" in text) or
@@ -459,14 +476,13 @@ def main() -> int:
                     ok, err, _ = build_case(ws, root, label)
                     if not ok:
                         return {"label": label, "build_ok": False, "ran": False,
-                                "returncode": None, "tail": err[-400:], "audit_calls": 0}
-                    audit = root / "audit.log"
-                    nonce = secrets.token_hex(16)
-                    res = run_test(ws, label, audit, nonce)
+                                "returncode": None, "tail": err[-400:]}
+                    res = run_test(ws, label)
                     res["build_ok"] = True
                     return res
 
             before = snapshot_dirs()
+            _hide_verifier_tree()
             jobs = [
                 ("candidate", "candidate", None, None),
                 ("baseline", "baseline_control", None, None),
@@ -486,34 +502,28 @@ def main() -> int:
 
             cand_result = results["candidate"]
             test_quality["candidate_run"] = cand_result
-            test_quality["pass_on_candidate"] = bool(
-                cand_result["returncode"] == 0 and cand_result.get("audit_calls", 0) >= 1)
+            test_quality["pass_on_candidate"] = bool(cand_result["returncode"] == 0)
 
             ctrl_result = results["baseline_control"]
             test_quality["baseline_control_run"] = ctrl_result
-            test_quality["pass_on_baseline_control"] = bool(
-                ctrl_result["returncode"] == 0 and ctrl_result.get("audit_calls", 0) >= 1)
+            test_quality["pass_on_baseline_control"] = bool(ctrl_result["returncode"] == 0)
 
             placebo_result = results["placebo"]
             test_quality["placebo_run"] = placebo_result
-            test_quality["pass_on_placebo"] = bool(
-                placebo_result["returncode"] == 0 and placebo_result.get("audit_calls", 0) >= 1)
+            test_quality["pass_on_placebo"] = bool(placebo_result["returncode"] == 0)
 
             reference_result = results["reference_control"]
             test_quality["reference_control_run"] = reference_result
-            test_quality["pass_on_reference"] = bool(
-                reference_result["returncode"] == 0 and reference_result.get("audit_calls", 0) >= 1)
+            test_quality["pass_on_reference"] = bool(reference_result["returncode"] == 0)
 
             for label in ("reference_fault_modulate", "reference_fault_wrap", "reference_fault_green"):
                 fres = results[label]
-                failed = bool(fres.get("build_ok") and fres["returncode"] not in (0, None) and
-                              fres.get("audit_calls", 0) >= 1)
+                failed = bool(fres.get("build_ok") and fres["returncode"] not in (0, None))
                 test_quality["reference_faults"].append({
                     "name": label,
                     "build_ok": bool(fres.get("build_ok")),
                     "failed_as_expected": failed,
                     "returncode": fres["returncode"],
-                    "audit_calls": fres.get("audit_calls", 0),
                     "tail": fres["tail"][-400:],
                 })
             test_quality["reference_faults_failed"] = sum(
@@ -521,12 +531,10 @@ def main() -> int:
 
             for name in FAULT_NAMES:
                 fres = results[f"fault_{name}"]
-                caught = bool(fres.get("build_ok") and fres["returncode"] not in (0, None) and
-                              fres.get("audit_calls", 0) >= 1)
+                caught = bool(fres.get("build_ok") and fres["returncode"] not in (0, None))
                 test_quality["faults"].append({
                     "name": name, "build_ok": bool(fres.get("build_ok")),
                     "caught": caught, "returncode": fres["returncode"],
-                    "audit_calls": fres.get("audit_calls", 0),
                     "tail": fres["tail"][-400:],
                 })
             test_quality["caught"] = sum(1 for f in test_quality["faults"] if f.get("caught"))

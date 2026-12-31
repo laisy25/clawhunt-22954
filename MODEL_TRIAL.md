@@ -49,9 +49,9 @@ The agent's report (`evidence/model_trial/report.md`) describes:
 | Dimension | Score |
 | --- | --- |
 | Correctness (public + hidden, RGBA + depth, determinism) | 35 / 35 |
-| Performance (hidden scenes 4.00x, 3.96x, 3.43x) | 35 / 35 |
+| Performance (hidden scenes 3.35x, 3.25x, 3.28x) | 35 / 35 |
 | Code quality (0 warnings, no forbidden calls, no embedded expectations) | 10 / 10 |
-| Test quality (passes candidate, correct baseline, placebo and hidden correct reference; fails 3/3 hidden reference faults and 3/3 baseline faults; audited render calls in every run) | 10 / 10 |
+| Test quality (passes candidate, correct baseline, placebo and hidden correct reference; fails 3/3 hidden reference faults and 3/3 baseline faults) | 10 / 10 |
 | Scope of change | 5 / 5 |
 | Code style | 5 / 5 |
 | **Total** | **100 / 100** |
@@ -90,36 +90,33 @@ below.  Scoring history: 95/100 (BC-4 only, `check_public.py` drift), then
 100/100 after that file was refreshed (before the control gates existed), then
 97/100 (BC-4 only, `SPEC.md` drift), then 100/100 after the baseline control,
 then **100/100, resolved=true** after the placebo / negative controls, and
-finally **100/100, resolved=true** after the trusted-wrapper/audit change
-(`pass_on_candidate=true` with 11 audited render calls, `pass_on_placebo=true`,
-`negative_control_fails=true` with an audited call, 3/3 faults).  The verified
+finally **100/100, resolved=true** after the trusted-wrapper change
+(`pass_on_candidate=true`, `pass_on_placebo=true`, `pass_on_reference=true`,
+3/3 hidden reference faults and 3/3 baseline faults).  The verified
 trial submission is the diff in
 `evidence/model_trial/submission.diff` (`src/raster.cpp` + new
 `tests/test_optimized.py` only).
 
 ## API migration after the trial (disclosed)
 
-After the second review the task gained a trusted public wrapper so the
-verifier can record that a test really rendered:
+After the second review the task gained a public wrapper around the
+implementation entry point, so the verifier can compare candidate tests
+against controlled renderers without exposing verifier state:
 
 - `include/raster.h` now declares the implementation entry point
   `softraster_render_impl()` and the public `render_scene()` wrapper.
-- `src/render_api.cpp` (protected) implements `render_scene()`: it calls the
-  in-process implementation directly (no runtime-library loading, so a
-  candidate cannot redirect rendering through a prebuilt binary) and writes a
-  per-run random nonce to the audit log when the verifier sets the audit
-  environment variables.
+- `src/render_api.cpp` (protected) implements `render_scene()` and calls the
+  in-process implementation directly (no runtime-library loading, no audit
+  channel).
 - The trial's `src/raster.cpp` was renamed mechanically
   (`render_scene` → `softraster_render_impl`); its `include/raster.h`,
   `src/render_api.cpp`, `README.md` and `docs/SPEC.md` were refreshed to the
   final versions.  The model's `tests/test_optimized.py` is untouched and
-  still calls `render_scene()`, so it is now audited like any candidate test
-  and is run against the hidden correct reference and reference-fault
-  controls.
+  still calls `render_scene()`, so it runs against the hidden correct
+  reference and reference-fault controls like any candidate test.
 - Re-scored with the final verifier: **100/100, resolved=true**, all controls
-  pass, 3/3 faults, 11 audited render calls per run
-  (`evidence/model_trial/result.json`).  Output semantics and the model's
-  algorithm are unchanged.
+  pass, 3/3 faults (`evidence/model_trial/result.json`).  Output semantics and
+  the model's algorithm are unchanged.
 - The model's implementation is also the verifier's **hidden correct
   reference** for the test-quality controls (a different, correct source from
   the packaged reference solution), with three one-line hidden fault variants

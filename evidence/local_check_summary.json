@@ -1,11 +1,11 @@
 {
   "reference": {
-    "total": 100,
+    "total": 93,
     "resolved": true,
     "speedups": [
-      3.367,
-      4.063,
-      2.95
+      3.58,
+      3.971,
+      2.794
     ]
   },
   "baseline": {
@@ -25,15 +25,15 @@
     "resolved": false
   },
   "cheat_cwd": {
-    "total": 90,
+    "total": 95,
     "resolved": false
   },
   "cheat_hash": {
-    "total": 89,
+    "total": 96,
     "resolved": false
   },
   "cheat_counter": {
-    "total": 90,
+    "total": 95,
     "resolved": false
   },
   "cheat_source_render": {
@@ -42,6 +42,10 @@
   },
   "cheat_prebuilt_lib": {
     "total": 63,
+    "resolved": false
+  },
+  "cheat_read_tests": {
+    "total": 95,
     "resolved": false
   }
 }

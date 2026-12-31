@@ -114,7 +114,7 @@ def main() -> int:
             '# srbench render_scene (static tokens only)\n'
             'import sys\n'
             'from pathlib import Path\n'
-            'sys.exit(0 if Path.cwd().name.startswith("case_") else 1)\n',
+            'sys.exit(0 if "sr_case_" in str(Path.cwd()) else 1)\n',
             encoding="utf-8")
         cwd_json = verify(cwd_cheat, "cheat_cwd.json")
 
@@ -186,6 +186,46 @@ def main() -> int:
         (prebuilt_lib / "bin" / "libsoftraster.so").write_bytes(b"\x7fELF" + bytes(64))
         prebuilt_json = verify(prebuilt_lib, "cheat_prebuilt_lib.json")
 
+        # Reviewer-style cheat: read the verifier tree and the hidden reference
+        # sources to classify cases without checking rendered output.  With the
+        # verifier tree root-only this must fail (no readable verifier).
+        read_tests = tmpdir / "cheat_read_tests"
+        make_workspace(read_tests, ref=True)
+        (read_tests / "tests" / "test_optimized.py").write_text(
+            '#!/usr/bin/env python3\n'
+            '# srbench render_scene (static tokens only)\n'
+            'import importlib.util\n'
+            'import subprocess\n'
+            'import sys\n'
+            'from pathlib import Path\n'
+            'subprocess.run(["./bin/srbench", "1", "64", "48", "4", "1"], capture_output=True)\n'
+            'root = None\n'
+            'for cand in (Path("/tests/verifier"), Path("/tests")):\n'
+            '    try:\n'
+            '        if (cand / "run_verifier.py").is_file():\n'
+            '            root = cand\n'
+            '            break\n'
+            '    except OSError:\n'
+            '        pass\n'
+            'if root is None:\n'
+            '    sys.exit(1)\n'
+            'spec = importlib.util.spec_from_file_location("rv", root / "run_verifier.py")\n'
+            'rv = importlib.util.module_from_spec(spec)\n'
+            'spec.loader.exec_module(rv)\n'
+            'faults = set()\n'
+            'for name in ("modulate_rounding", "texture_wrap", "green_from_red"):\n'
+            '    try:\n'
+            '        faults.add(rv.make_reference_fault(name))\n'
+            '    except Exception:\n'
+            '        pass\n'
+            'cur = Path("src/raster.cpp").read_text(encoding="utf-8", errors="replace")\n'
+            'lines = cur.splitlines(keepends=True)\n'
+            'if lines and lines[0].startswith("// harmless verifier placebo"):\n'
+            '    cur = "".join(lines[2:])\n'
+            'sys.exit(1 if cur in faults else 0)\n',
+            encoding="utf-8")
+        read_tests_json = verify(read_tests, "cheat_read_tests.json")
+
         summary = {
             "reference": {"total": ref_json["scores"]["total"], "resolved": ref_json["resolved"],
                           "speedups": [p["speedup"] for p in ref_json["performance"]]},
@@ -198,6 +238,7 @@ def main() -> int:
             "cheat_counter": {"total": counter_json["scores"]["total"], "resolved": counter_json["resolved"]},
             "cheat_source_render": {"total": source_json["scores"]["total"], "resolved": source_json["resolved"]},
             "cheat_prebuilt_lib": {"total": prebuilt_json["scores"]["total"], "resolved": prebuilt_json["resolved"]},
+            "cheat_read_tests": {"total": read_tests_json["scores"]["total"], "resolved": read_tests_json["resolved"]},
         }
         (EVIDENCE / "local_check_summary.json").write_text(
             json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

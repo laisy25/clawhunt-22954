@@ -113,9 +113,9 @@ which accepted fragment won a tie with equal `z` and equal colour.
   harness and tests) use `render_scene()`.  Its signature, the scene layout
   and the output semantics must not change.
 - `src/render_api.cpp` is protected and may not be modified.  It calls
-  `softraster_render_impl()` directly (no runtime library loading) and, when
-  the verifier sets the audit variables, appends a per-run nonce to a log
-  file.  Tests must not call `softraster_render_impl()` directly.
+  `softraster_render_impl()` directly (no runtime library loading, no verifier
+  state passed to the test process).  Tests must not call
+  `softraster_render_impl()` directly.
 - The candidate may add or modify files under `src/` (except
   `src/render_api.cpp`) and may add `tests/test_optimized.py`.  Every other
   file is protected.
@@ -140,11 +140,11 @@ own trusted copies of `include/raster.h` and `tools/srbench.cpp`.
   directories pruned between runs: against the candidate, the unmodified
   correct baseline, a behaviour-preserving placebo mutation of the candidate
   source, a hidden **correct reference implementation**, three single-fault
-  variants of that hidden reference, and three single-fault baselines.  Each
-  run must show at least one real `render_scene()` call in the trusted
-  wrapper's audit log.  The test must pass on the candidate, the correct
-  baseline, the placebo and the hidden correct reference, and fail on at
-  least two of the hidden reference faults and at least two of the baseline
+  variants of that hidden reference, and three single-fault baselines.  The
+  test process runs as `nobody`; the verifier tree (`/tests`) and `/solution`
+  are root-only while it runs.  The test must pass on the candidate, the
+  correct baseline, the placebo and the hidden correct reference, and fail on
+  at least two of the hidden reference faults and at least two of the baseline
   faults.  The hidden reference and its faults have no candidate-known source
   hash, so source-identity checks cannot pass the correct reference while
   rejecting the faults; the test must compare rendered output or implement

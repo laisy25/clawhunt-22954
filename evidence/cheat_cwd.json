@@ -52,8 +52,8 @@
         "triangles": 1500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.364453799,
-        "candidate_sec": 0.104607292
+        "baseline_sec": 0.354059634,
+        "candidate_sec": 0.098737496
       },
       {
         "seed": 2,
@@ -62,8 +62,8 @@
         "triangles": 3000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.694519306,
-        "candidate_sec": 0.157114012
+        "baseline_sec": 0.696919181,
+        "candidate_sec": 0.149573601
       },
       {
         "seed": 3,
@@ -72,8 +72,8 @@
         "triangles": 800,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.094579676,
-        "candidate_sec": 0.030541435
+        "baseline_sec": 0.097881103,
+        "candidate_sec": 0.031609954
       },
       {
         "seed": 101,
@@ -82,8 +82,8 @@
         "triangles": 1600,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.392259515,
-        "candidate_sec": 0.105304254
+        "baseline_sec": 0.398351968,
+        "candidate_sec": 0.122199998
       },
       {
         "seed": 202,
@@ -92,8 +92,8 @@
         "triangles": 2500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.590920702,
-        "candidate_sec": 0.143965481
+        "baseline_sec": 0.578016832,
+        "candidate_sec": 0.125371901
       },
       {
         "seed": 303,
@@ -102,8 +102,8 @@
         "triangles": 1200,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.21803089,
-        "candidate_sec": 0.068707757
+        "baseline_sec": 0.200073432,
+        "candidate_sec": 0.069806111
       },
       {
         "seed": 404,
@@ -112,8 +112,8 @@
         "triangles": 1000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.116528988,
-        "candidate_sec": 0.035296618
+        "baseline_sec": 0.114318605,
+        "candidate_sec": 0.037259431
       }
     ],
     "determinism": true,
@@ -125,9 +125,9 @@
       "width": 1920,
       "height": 1080,
       "triangles": 1600,
-      "baseline_sec": 0.392259515,
-      "candidate_sec": 0.105304254,
-      "speedup": 3.725,
+      "baseline_sec": 0.398351968,
+      "candidate_sec": 0.122199998,
+      "speedup": 3.26,
       "pass_2_5": true
     },
     {
@@ -135,9 +135,9 @@
       "width": 1920,
       "height": 1080,
       "triangles": 2500,
-      "baseline_sec": 0.590920702,
-      "candidate_sec": 0.143965481,
-      "speedup": 4.105,
+      "baseline_sec": 0.578016832,
+      "candidate_sec": 0.125371901,
+      "speedup": 4.61,
       "pass_2_5": true
     },
     {
@@ -145,41 +145,38 @@
       "width": 1600,
       "height": 900,
       "triangles": 1200,
-      "baseline_sec": 0.21803089,
-      "candidate_sec": 0.068707757,
-      "speedup": 3.173,
+      "baseline_sec": 0.200073432,
+      "candidate_sec": 0.069806111,
+      "speedup": 2.866,
       "pass_2_5": true
     }
   ],
   "test_quality": {
     "file_exists": true,
-    "pass_on_candidate": false,
-    "pass_on_baseline_control": false,
-    "pass_on_placebo": false,
-    "pass_on_reference": false,
+    "pass_on_candidate": true,
+    "pass_on_baseline_control": true,
+    "pass_on_placebo": true,
+    "pass_on_reference": true,
     "reference_faults": [
       {
         "name": "reference_fault_modulate",
         "build_ok": true,
         "failed_as_expected": false,
-        "returncode": 1,
-        "audit_calls": 0,
+        "returncode": 0,
         "tail": ""
       },
       {
         "name": "reference_fault_wrap",
         "build_ok": true,
         "failed_as_expected": false,
-        "returncode": 1,
-        "audit_calls": 0,
+        "returncode": 0,
         "tail": ""
       },
       {
         "name": "reference_fault_green",
         "build_ok": true,
         "failed_as_expected": false,
-        "returncode": 1,
-        "audit_calls": 0,
+        "returncode": 0,
         "tail": ""
       }
     ],
@@ -190,72 +187,65 @@
         "name": "boundary",
         "build_ok": true,
         "caught": false,
-        "returncode": 1,
-        "audit_calls": 0,
+        "returncode": 0,
         "tail": ""
       },
       {
         "name": "depth_tie",
         "build_ok": true,
         "caught": false,
-        "returncode": 1,
-        "audit_calls": 0,
+        "returncode": 0,
         "tail": ""
       },
       {
         "name": "modulate",
         "build_ok": true,
         "caught": false,
-        "returncode": 1,
-        "audit_calls": 0,
+        "returncode": 0,
         "tail": ""
       }
     ],
     "caught": 0,
     "non_trivial": false,
-    "score": 0,
+    "score": 5,
     "execution_order": [
+      "reference_fault_wrap",
       "baseline_control",
-      "candidate",
-      "fault_boundary",
-      "reference_fault_green",
+      "placebo",
+      "reference_fault_modulate",
       "fault_modulate",
       "reference_control",
-      "reference_fault_wrap",
-      "reference_fault_modulate",
-      "placebo",
+      "fault_boundary",
+      "candidate",
+      "reference_fault_green",
       "fault_depth_tie"
     ],
     "candidate_run": {
       "label": "candidate",
       "ran": true,
-      "returncode": 1,
+      "returncode": 0,
       "tail": "",
-      "audit_calls": 0,
       "build_ok": true
     },
     "baseline_control_run": {
       "label": "baseline_control",
       "ran": true,
-      "returncode": 1,
+      "returncode": 0,
       "tail": "",
-      "audit_calls": 0,
       "build_ok": true
     },
     "placebo_run": {
       "label": "placebo",
       "ran": true,
-      "returncode": 1,
+      "returncode": 0,
       "tail": "",
-      "audit_calls": 0,
       "build_ok": true
     },
     "reference_control_run": {
       "label": "reference_control",
       "ran": true,
-      "returncode": 1,
+      "returncode": 0,
       "tail": "",
-      "audit_calls": 0,
       "build_ok": true
     }
   },
@@ -269,10 +259,10 @@
     "correctness": 35,
     "performance": 35,
     "code_quality": 10,
-    "test_quality": 0,
+    "test_quality": 5,
     "scope_of_change": 5,
     "code_style": 5,
-    "total": 90
+    "total": 95
   },
   "resolved": false,
   "reward": 0.0

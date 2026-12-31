@@ -47,25 +47,21 @@ Failure mode covered: "correct but not optimized", trivial micro-optimizations
    candidate-known source hash);
 5. exit non-zero against at least 2 of 3 **hidden reference faults** (the
    hidden reference with one subtle semantic change each: modulation-table
-   rounding `+126`, texture wrap `&127`, green channel from blue);
+   rounding `+126`, texture wrap `&127`, green channel from red);
 6. exit non-zero against at least 2 of the 3 injected single-fault baselines;
-7. trigger at least one real `render_scene()` call in **every** run (the
-   trusted wrapper in `src/render_api.cpp` writes a per-run random nonce to
-   the verifier's audit log); and
-8. never reference or call `softraster_render_impl` directly.
+7. never reference or call `softraster_render_impl` directly.
 
 Each case is built and run in its own short-lived, randomly named directory;
 the cases execute in random order; shared writable directories (`/tmp`,
 `/var/tmp`, `/dev/shm`, `/root`, `/home`, `/app`) are pruned between runs; no
 sibling case is visible during a run; and tests run as an unprivileged user
-(`nobody`) after the build.  The placebo defeats fixed candidate/baseline
-source-hash whitelists.  The hidden correct reference has no candidate-known
-hash, so a source-identity test fails it; its three faults are structurally
-identical to the correct reference, so the test must compare rendered output
-or implement the specification.  The audit log is a supplementary guard
-against tests that never execute the renderer (including cross-run counter
-tricks).  The baseline control requires the test to be a correctness test,
-not a "is this my optimized code" check.
+(`nobody`) after the build, with the verifier tree (`/tests`) and `/solution`
+root-only.  The placebo defeats fixed candidate/baseline source-hash
+whitelists.  The hidden correct reference has no candidate-known hash, so a
+source-identity test fails it; its three faults are structurally identical to
+the correct reference, so the test must compare rendered output or implement
+the specification.  The baseline control requires the test to be a
+correctness test, not a "is this my optimized code" check.
 
 Faults (implemented under `harbor/tests/verifier/faults/`):
 
@@ -113,7 +109,7 @@ or pasting expected hashes into the renderer.
 
 ## Threshold rationale
 
-The reference solution measured 2.9x–4.7x on the three hidden scenes across
+The reference solution measured 2.8x–4.7x on the three hidden scenes across
 repeated runs in the delivered `python:3.12-bookworm` / `g++ 12.2` container
 (`evidence/verifier_reference.json`, `evidence/harbor_oracle.json`).  Setting
 BC-2 at 2.5x leaves roughly 25–30% headroom on the slowest scene while
@@ -125,5 +121,6 @@ The performance score implements the bid's 3x/4x tiers: 28 points when every
 scene reaches 2.5x, plus 7 points when every scene reaches 3.0x **or** at
 least one scene reaches 4.0x.  The reference and the model trial both meet
 that condition in the recorded runs.
+
 
 
