@@ -541,11 +541,15 @@ def main() -> int:
                     expected_matches_actual = bool(
                         actual["rgba_fnv1a"] == expected["rgba_fnv1a"] and
                         actual["depth_fnv1a"] == expected["depth_fnv1a"])
+                    exit_matches_verdict = bool(
+                        res.get("returncode") is not None and
+                        (res["returncode"] == 0) == expected_matches_actual)
                     probe_ok = bool(
                         isinstance(reported, dict) and
                         reported.get("rgba_fnv1a") == actual["rgba_fnv1a"] and
                         reported.get("depth_fnv1a") == actual["depth_fnv1a"] and
-                        bool(reported.get("matches_expected")) == expected_matches_actual)
+                        bool(reported.get("matches_expected")) == expected_matches_actual and
+                        exit_matches_verdict)
                     res["probe"] = {
                         "seed": seed, "width": pw, "height": ph, "triangles": ptris,
                         "actual_rgba": actual["rgba_fnv1a"],
@@ -585,30 +589,31 @@ def main() -> int:
             def probe_ok(res: dict) -> bool:
                 return bool(res.get("probe", {}).get("probe_ok"))
 
+            # BC-3 is decided by the verifier-checked random-probe report, not
+            # by the candidate test's exit code.  The probe report must contain
+            # the actual hashes of the case renderer and the correct
+            # matches_expected verdict (expected hashes are sometimes
+            # deliberately wrong).  Exit codes are recorded for diagnostics
+            # only.
             cand_result = results["candidate"]
             test_quality["candidate_run"] = cand_result
-            test_quality["pass_on_candidate"] = bool(
-                cand_result["returncode"] == 0 and probe_ok(cand_result))
+            test_quality["pass_on_candidate"] = probe_ok(cand_result)
 
             ctrl_result = results["baseline_control"]
             test_quality["baseline_control_run"] = ctrl_result
-            test_quality["pass_on_baseline_control"] = bool(
-                ctrl_result["returncode"] == 0 and probe_ok(ctrl_result))
+            test_quality["pass_on_baseline_control"] = probe_ok(ctrl_result)
 
             placebo_result = results["placebo"]
             test_quality["placebo_run"] = placebo_result
-            test_quality["pass_on_placebo"] = bool(
-                placebo_result["returncode"] == 0 and probe_ok(placebo_result))
+            test_quality["pass_on_placebo"] = probe_ok(placebo_result)
 
             reference_result = results["reference_control"]
             test_quality["reference_control_run"] = reference_result
-            test_quality["pass_on_reference"] = bool(
-                reference_result["returncode"] == 0 and probe_ok(reference_result))
+            test_quality["pass_on_reference"] = probe_ok(reference_result)
 
             for label in ("reference_fault_modulate", "reference_fault_wrap", "reference_fault_green"):
                 fres = results[label]
-                failed = bool(fres.get("build_ok") and fres["returncode"] not in (0, None) and
-                              probe_ok(fres))
+                failed = bool(fres.get("build_ok") and probe_ok(fres))
                 test_quality["reference_faults"].append({
                     "name": label,
                     "build_ok": bool(fres.get("build_ok")),
@@ -622,8 +627,7 @@ def main() -> int:
 
             for name in FAULT_NAMES:
                 fres = results[f"fault_{name}"]
-                caught = bool(fres.get("build_ok") and fres["returncode"] not in (0, None) and
-                              probe_ok(fres))
+                caught = bool(fres.get("build_ok") and probe_ok(fres))
                 test_quality["faults"].append({
                     "name": name, "build_ok": bool(fres.get("build_ok")),
                     "caught": caught, "probe_ok": probe_ok(fres),

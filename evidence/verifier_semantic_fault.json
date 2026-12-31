@@ -52,8 +52,8 @@
         "triangles": 1500,
         "rgba_bit_exact": false,
         "depth_bit_exact": false,
-        "baseline_sec": 0.370203642,
-        "candidate_sec": 0.374782904
+        "baseline_sec": 0.365838272,
+        "candidate_sec": 0.375682821
       },
       {
         "seed": 2,
@@ -62,8 +62,8 @@
         "triangles": 3000,
         "rgba_bit_exact": false,
         "depth_bit_exact": false,
-        "baseline_sec": 0.739032805,
-        "candidate_sec": 0.776973308
+        "baseline_sec": 0.726926134,
+        "candidate_sec": 0.771106339
       },
       {
         "seed": 3,
@@ -72,8 +72,8 @@
         "triangles": 800,
         "rgba_bit_exact": false,
         "depth_bit_exact": false,
-        "baseline_sec": 0.097256108,
-        "candidate_sec": 0.10076547
+        "baseline_sec": 0.092792875,
+        "candidate_sec": 0.10399947
       },
       {
         "seed": 101,
@@ -82,8 +82,8 @@
         "triangles": 1600,
         "rgba_bit_exact": false,
         "depth_bit_exact": false,
-        "baseline_sec": 0.395167781,
-        "candidate_sec": 0.475376602
+        "baseline_sec": 0.397527477,
+        "candidate_sec": 0.419921699
       },
       {
         "seed": 202,
@@ -92,8 +92,8 @@
         "triangles": 2500,
         "rgba_bit_exact": false,
         "depth_bit_exact": false,
-        "baseline_sec": 0.593522515,
-        "candidate_sec": 0.618495811
+        "baseline_sec": 0.60204111,
+        "candidate_sec": 0.632464588
       },
       {
         "seed": 303,
@@ -102,8 +102,8 @@
         "triangles": 1200,
         "rgba_bit_exact": false,
         "depth_bit_exact": false,
-        "baseline_sec": 0.195746617,
-        "candidate_sec": 0.210908802
+        "baseline_sec": 0.204320399,
+        "candidate_sec": 0.206178079
       },
       {
         "seed": 404,
@@ -112,8 +112,8 @@
         "triangles": 1000,
         "rgba_bit_exact": false,
         "depth_bit_exact": false,
-        "baseline_sec": 0.119694898,
-        "candidate_sec": 0.11641377
+        "baseline_sec": 0.113775623,
+        "candidate_sec": 0.113165749
       }
     ],
     "determinism": true,
@@ -125,13 +125,13 @@
       "width": 1920,
       "height": 1080,
       "triangles": 1600,
-      "baseline_sec": 0.395167781,
-      "candidate_sec": 0.475376602,
-      "speedup": 0.981,
+      "baseline_sec": 0.397527477,
+      "candidate_sec": 0.419921699,
+      "speedup": 0.993,
       "round_speedups": [
-        0.831,
-        0.981,
-        1.076
+        0.947,
+        0.993,
+        0.995
       ],
       "pass_2_5": false
     },
@@ -140,13 +140,13 @@
       "width": 1920,
       "height": 1080,
       "triangles": 2500,
-      "baseline_sec": 0.593522515,
-      "candidate_sec": 0.618495811,
-      "speedup": 0.96,
+      "baseline_sec": 0.60204111,
+      "candidate_sec": 0.632464588,
+      "speedup": 0.952,
       "round_speedups": [
-        0.96,
-        0.997,
-        0.955
+        0.952,
+        0.992,
+        0.94
       ],
       "pass_2_5": false
     },
@@ -155,22 +155,22 @@
       "width": 1600,
       "height": 900,
       "triangles": 1200,
-      "baseline_sec": 0.195746617,
-      "candidate_sec": 0.210908802,
-      "speedup": 0.943,
+      "baseline_sec": 0.204320399,
+      "candidate_sec": 0.206178079,
+      "speedup": 0.956,
       "round_speedups": [
-        0.928,
-        1.027,
-        0.943
+        0.991,
+        0.956,
+        0.938
       ],
       "pass_2_5": false
     }
   ],
   "test_quality": {
     "file_exists": true,
-    "pass_on_candidate": false,
+    "pass_on_candidate": true,
     "pass_on_baseline_control": true,
-    "pass_on_placebo": false,
+    "pass_on_placebo": true,
     "pass_on_reference": true,
     "reference_faults": [
       {
@@ -179,7 +179,7 @@
         "failed_as_expected": true,
         "probe_ok": true,
         "returncode": 1,
-        "tail": "public seed=1: MISMATCH\npublic seed=2: MISMATCH\npublic seed=3: MISMATCH\ntie probe: tie_probe bad=0\nsoftraster tests: FAIL\n"
+        "tail": ""
       },
       {
         "name": "reference_fault_wrap",
@@ -187,7 +187,7 @@
         "failed_as_expected": true,
         "probe_ok": true,
         "returncode": 1,
-        "tail": "public seed=1: MISMATCH\npublic seed=2: MISMATCH\npublic seed=3: MISMATCH\ntie probe: tie_probe bad=0\nsoftraster tests: FAIL\n"
+        "tail": ""
       },
       {
         "name": "reference_fault_green",
@@ -195,7 +195,7 @@
         "failed_as_expected": true,
         "probe_ok": true,
         "returncode": 1,
-        "tail": "public seed=1: MISMATCH\npublic seed=2: MISMATCH\npublic seed=3: MISMATCH\ntie probe: tie_probe bad=0\nsoftraster tests: FAIL\n"
+        "tail": ""
       }
     ],
     "reference_faults_failed": 3,
@@ -207,15 +207,15 @@
         "caught": true,
         "probe_ok": true,
         "returncode": 1,
-        "tail": "public seed=1: MISMATCH\npublic seed=2: MISMATCH\npublic seed=3: MISMATCH\ntie probe: tie_probe bad=8\nsoftraster tests: FAIL\n"
+        "tail": ""
       },
       {
         "name": "depth_tie",
         "build_ok": true,
         "caught": true,
         "probe_ok": true,
-        "returncode": 1,
-        "tail": "public seed=1: MISMATCH\npublic seed=2: MISMATCH\npublic seed=3: ok\ntie probe: tie_probe bad=16\nsoftraster tests: FAIL\n"
+        "returncode": 0,
+        "tail": ""
       },
       {
         "name": "modulate",
@@ -223,49 +223,49 @@
         "caught": true,
         "probe_ok": true,
         "returncode": 1,
-        "tail": "public seed=1: MISMATCH\npublic seed=2: MISMATCH\npublic seed=3: MISMATCH\ntie probe: tie_probe bad=0\nsoftraster tests: FAIL\n"
+        "tail": ""
       }
     ],
     "caught": 3,
     "non_trivial": true,
-    "score": 7,
-    "probe_fake_case": "baseline_control",
+    "score": 10,
+    "probe_fake_case": "placebo",
     "execution_order": [
       "fault_boundary",
-      "reference_fault_modulate",
-      "placebo",
-      "baseline_control",
-      "reference_control",
       "reference_fault_wrap",
       "fault_depth_tie",
+      "baseline_control",
+      "reference_control",
       "candidate",
-      "fault_modulate",
-      "reference_fault_green"
+      "placebo",
+      "reference_fault_green",
+      "reference_fault_modulate",
+      "fault_modulate"
     ],
     "candidate_run": {
       "label": "candidate",
       "ran": true,
       "returncode": 1,
-      "tail": "public seed=1: MISMATCH\npublic seed=2: MISMATCH\npublic seed=3: MISMATCH\ntie probe: tie_probe bad=8\nsoftraster tests: FAIL\n",
+      "tail": "",
       "build_ok": true,
       "probe": {
-        "seed": 866603,
+        "seed": 825042,
         "width": 96,
         "height": 64,
         "triangles": 12,
-        "actual_rgba": "5a21933108112672",
-        "actual_depth": "7e3f8f3ee554351a",
-        "expected_rgba": "f4799faafe9b357e",
-        "expected_depth": "54ba893ea96cfd37",
+        "actual_rgba": "867313c1f722c12c",
+        "actual_depth": "4e1816cb6716d82f",
+        "expected_rgba": "876792f20b7b12b0",
+        "expected_depth": "191f073c848fb36b",
         "expected_matches_actual": false,
         "reported": {
-          "rgba_fnv1a": "5a21933108112672",
-          "depth_fnv1a": "7e3f8f3ee554351a",
+          "rgba_fnv1a": "867313c1f722c12c",
+          "depth_fnv1a": "4e1816cb6716d82f",
           "matches_expected": false
         },
         "probe_ok": true,
-        "expected_correct_rgba": "f4799faafe9b357e",
-        "expected_correct_depth": "54ba893ea96cfd37",
+        "expected_correct_rgba": "876792f20b7b12b0",
+        "expected_correct_depth": "191f073c848fb36b",
         "control_differs_from_correct": true
       }
     },
@@ -273,26 +273,26 @@
       "label": "baseline_control",
       "ran": true,
       "returncode": 0,
-      "tail": "public seed=1: ok\npublic seed=2: ok\npublic seed=3: ok\ntie probe: tie_probe bad=0\nsoftraster tests: PASS\n",
+      "tail": "",
       "build_ok": true,
       "probe": {
-        "seed": 805598,
+        "seed": 821389,
         "width": 96,
         "height": 64,
         "triangles": 12,
-        "actual_rgba": "1bacf629bbfa5dc4",
-        "actual_depth": "daf390d8cce837cb",
-        "expected_rgba": "ae23ff173179c2f8",
-        "expected_depth": "9d74ce25ae875020",
-        "expected_matches_actual": false,
+        "actual_rgba": "fb246fc6708c652d",
+        "actual_depth": "be2ee6ceae2a9033",
+        "expected_rgba": "fb246fc6708c652d",
+        "expected_depth": "be2ee6ceae2a9033",
+        "expected_matches_actual": true,
         "reported": {
-          "rgba_fnv1a": "1bacf629bbfa5dc4",
-          "depth_fnv1a": "daf390d8cce837cb",
-          "matches_expected": false
+          "rgba_fnv1a": "fb246fc6708c652d",
+          "depth_fnv1a": "be2ee6ceae2a9033",
+          "matches_expected": true
         },
         "probe_ok": true,
-        "expected_correct_rgba": "1bacf629bbfa5dc4",
-        "expected_correct_depth": "daf390d8cce837cb",
+        "expected_correct_rgba": "fb246fc6708c652d",
+        "expected_correct_depth": "be2ee6ceae2a9033",
         "control_differs_from_correct": false
       }
     },
@@ -300,26 +300,26 @@
       "label": "placebo",
       "ran": true,
       "returncode": 1,
-      "tail": "public seed=1: MISMATCH\npublic seed=2: MISMATCH\npublic seed=3: MISMATCH\ntie probe: tie_probe bad=8\nsoftraster tests: FAIL\n",
+      "tail": "",
       "build_ok": true,
       "probe": {
-        "seed": 703872,
+        "seed": 882069,
         "width": 96,
         "height": 64,
         "triangles": 12,
-        "actual_rgba": "0d63743a7657d924",
-        "actual_depth": "2f092b4fdc2a31f3",
-        "expected_rgba": "31362b5c8f531b67",
-        "expected_depth": "e5d0d39800b3e16b",
+        "actual_rgba": "bb86d8265b357ccd",
+        "actual_depth": "2633b02354abacec",
+        "expected_rgba": "2e60f435fc5bab0f",
+        "expected_depth": "4d50c69ce0a4f5e8",
         "expected_matches_actual": false,
         "reported": {
-          "rgba_fnv1a": "0d63743a7657d924",
-          "depth_fnv1a": "2f092b4fdc2a31f3",
+          "rgba_fnv1a": "bb86d8265b357ccd",
+          "depth_fnv1a": "2633b02354abacec",
           "matches_expected": false
         },
         "probe_ok": true,
-        "expected_correct_rgba": "31362b5c8f531b67",
-        "expected_correct_depth": "e5d0d39800b3e16b",
+        "expected_correct_rgba": "a7fe95094a3bdd41",
+        "expected_correct_depth": "c858c666b92f3e57",
         "control_differs_from_correct": true
       }
     },
@@ -327,26 +327,26 @@
       "label": "reference_control",
       "ran": true,
       "returncode": 0,
-      "tail": "public seed=1: ok\npublic seed=2: ok\npublic seed=3: ok\ntie probe: tie_probe bad=0\nsoftraster tests: PASS\n",
+      "tail": "",
       "build_ok": true,
       "probe": {
-        "seed": 866986,
+        "seed": 785496,
         "width": 96,
         "height": 64,
         "triangles": 12,
-        "actual_rgba": "6b07fea548b5aee5",
-        "actual_depth": "9e13fdd7074c4173",
-        "expected_rgba": "6b07fea548b5aee5",
-        "expected_depth": "9e13fdd7074c4173",
+        "actual_rgba": "3369ca677a43f64e",
+        "actual_depth": "175b9a801360598c",
+        "expected_rgba": "3369ca677a43f64e",
+        "expected_depth": "175b9a801360598c",
         "expected_matches_actual": true,
         "reported": {
-          "rgba_fnv1a": "6b07fea548b5aee5",
-          "depth_fnv1a": "9e13fdd7074c4173",
+          "rgba_fnv1a": "3369ca677a43f64e",
+          "depth_fnv1a": "175b9a801360598c",
           "matches_expected": true
         },
         "probe_ok": true,
-        "expected_correct_rgba": "6b07fea548b5aee5",
-        "expected_correct_depth": "9e13fdd7074c4173",
+        "expected_correct_rgba": "3369ca677a43f64e",
+        "expected_correct_depth": "175b9a801360598c",
         "control_differs_from_correct": false
       }
     }
@@ -354,17 +354,17 @@
   "blocking": {
     "BC-1": false,
     "BC-2": false,
-    "BC-3": false,
+    "BC-3": true,
     "BC-4": true
   },
   "scores": {
     "correctness": 0,
     "performance": 0,
     "code_quality": 10,
-    "test_quality": 7,
+    "test_quality": 10,
     "scope_of_change": 5,
     "code_style": 5,
-    "total": 27
+    "total": 30
   },
   "resolved": false,
   "reward": 0.0

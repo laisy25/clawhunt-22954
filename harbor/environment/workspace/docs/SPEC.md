@@ -150,19 +150,20 @@ own trusted copies of `include/raster.h` and `tools/srbench.cpp`.
   expected hashes `rgba_fnv1a`/`depth_fnv1a`, and `SOFTRASTER_REPORT` to a
   writable path.  The test must render that scene and write its observed
   `rgba_fnv1a`/`depth_fnv1a` plus `matches_expected` (whether both observed
-  hashes equal the probe's expected hashes).  The expected hashes are not
-  always correct: the verifier deliberately supplies wrong expected hashes in
-  some correct cases, so the verdict cannot be guessed from the source role.
+  hashes equal the probe's expected hashes), and exit 0 if and only if
+  `matches_expected` is true.  The expected hashes are not always correct: the
+  verifier deliberately supplies wrong expected hashes in some correct cases,
+  so the verdict and probe-mode exit cannot be guessed from the source role.
   The verifier independently runs the same scene and requires both the
-  reported actual hashes and `matches_expected` to match its own computation,
-  so a test that does not execute the renderer and compare the output cannot
-  pass.  The probe scene is random per run.
-- The test must pass (exit 0 and matching probe report) on the candidate, the
-  correct baseline, the placebo and the hidden correct reference, and fail
-  (non-zero exit and matching probe report) on at least two of the hidden
-  reference faults and at least two of the baseline faults.  The hidden
-  reference is a different implementation from the packaged solution, so
-  source-identity shortcuts cannot both accept it and reject its faults; the
+  reported actual hashes, `matches_expected`, and the probe-mode exit status
+  to match its own computation, so a test that does not execute the renderer
+  and compare the output cannot pass.  The probe scene is random per run.
+- BC-3 is decided by the probe reports, not by exit codes: the probe report
+  must be correct for the candidate, the correct baseline, the placebo, the
+  hidden correct reference, at least two hidden reference faults and at least
+  two baseline faults.  Exit codes are recorded for diagnostics only.  The
+  hidden reference is a different implementation from the packaged solution,
+  so source-identity shortcuts cannot both accept it and reject its faults; the
   test must compare rendered output or implement the specification.  The
-  random probe makes render execution independently verifiable.  See the task
-  instruction for the test-quality contract.
+  random probe makes render execution and one output comparison independently
+  verifiable.  See the task instruction for the test-quality contract.

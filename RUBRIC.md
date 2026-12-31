@@ -49,7 +49,7 @@ For each hidden scoring scene, `speedup = baseline median / candidate median`
 
 Measured on the reference solution in the delivered environment:
 2.8x–4.7x on the three scenes across repeated runs (the delivered reference
-evidence shows 3.20x / 3.33x / 3.18x; see `evidence/verifier_reference.json`
+evidence shows 3.67x / 4.10x / 3.29x; see `evidence/verifier_reference.json`
 and `MODEL_TRIAL.md`).
 
 ## Code quality — 10 points
@@ -71,27 +71,30 @@ named** workspace copies, in **random order**, with shared writable
 directories (`/tmp`, `/var/tmp`, `/dev/shm`) pruned between runs, so no case
 name, order or cross-run state can be used to tell the cases apart:
 
-1. candidate implementation — must exit 0;
-2. unmodified correct baseline — must exit 0;
+1. candidate implementation;
+2. unmodified correct baseline;
 3. **placebo**: candidate source with a random, behaviour-preserving change
    (code units get a unique unused `[[maybe_unused]]` static and a comment;
    headers get a unique comment; bytes are preserved; the protected
-   `src/render_api.cpp` is not touched) — must exit 0;
+   `src/render_api.cpp` is not touched);
 4. **hidden correct reference implementation** (a different, correct
-   implementation supplied only by the verifier) — must exit 0;
+   implementation supplied only by the verifier);
 5. three **hidden reference faults**: the hidden reference with one subtle
    semantic change each (modulation-table rounding `+126`, texture wrap
-   `&127`, green channel taken from red) — at least two must exit non-zero;
-6. three single-fault baselines — at least two must exit non-zero;
-7. **random probe**: in every run the verifier provides a random
-   `SOFTRASTER_PROBE` scene plus expected hashes and a `SOFTRASTER_REPORT`
-   path; the test must render that scene, write the observed
-   `rgba_fnv1a`/`depth_fnv1a`, and set `matches_expected` to whether the
-   observed hashes equal the supplied expected hashes.  Some supplied expected
-   hashes are deliberately wrong, so the verdict cannot be derived from the
-   case role; the verifier independently renders the scene and checks both the
-   actual hashes and the verdict.  Passing or catching a case counts only if
-   the probe report matches.
+   `&127`, green channel taken from red);
+6. three single-fault baselines.
+
+For every case the verifier sets `SOFTRASTER_PROBE` to a random scene plus
+two expected hashes and `SOFTRASTER_REPORT` to an output path.  The test must
+render the scene, write the actual `rgba_fnv1a`/`depth_fnv1a`, set
+`matches_expected` to whether the actual hashes equal the supplied expected
+hashes, and **exit 0 if and only if `matches_expected` is true** (non-zero
+otherwise).  At least one correct control receives deliberately wrong expected
+hashes, so the probe-mode exit and verdict cannot be derived from the case
+role; the verifier independently renders the same case scene and checks the
+actual hashes, the verdict, and the probe-mode exit code.  **BC-3 is determined
+solely by these probe reports and probe-mode exits; the test's normal-mode
+exit codes are not scored.**  The probe scene is random per case and per run.
 
 The test file must not reference `softraster_render_impl` (no bypassing the
 wrapper).  Tests run as `nobody`; the verifier tree (`/tests`) and
@@ -99,33 +102,40 @@ wrapper).  Tests run as `nobody`; the verifier tree (`/tests`) and
 
 | Check | Points |
 | --- | --- |
-| File exists and exits 0 on the candidate | 2 |
-| Exits 0 on the unmodified correct baseline | 1 |
-| Exits 0 on the behaviour-preserving placebo mutation | 1 |
-| Exits 0 on the hidden correct reference | 1 |
-| Exits non-zero on at least 2 of the 3 hidden reference faults | 1 |
-| Exits non-zero on all 3 hidden reference faults | +1 |
-| Exits non-zero on at least 2 of the 3 baseline faults | 2 |
-| Exits non-zero on all 3 baseline faults | +1 |
+| File exists and the candidate probe report + probe exit are correct | 2 |
+| The unmodified correct baseline probe report + probe exit are correct | 1 |
+| The behaviour-preserving placebo probe report + probe exit are correct | 1 |
+| The hidden correct reference probe report + probe exit are correct | 1 |
+| At least 2 of the 3 hidden reference fault probe report + exits are correct | 1 |
+| All 3 hidden reference fault probe report + exits are correct | +1 |
+| At least 2 of the 3 baseline fault probe report + exits are correct | 2 |
+| All 3 baseline fault probe report + exits are correct | +1 |
 
 The hidden reference is a different correct implementation; a test that
 whitelists candidate/baseline source hashes fails the hidden correct
-reference, so it cannot pass BC-3.  Its three faults are structurally
-identical to the correct reference, so the test must distinguish them by
-rendered output or by implementing the specification.  The random probe is
-the executable evidence: the verifier chooses a fresh scene per case and
-compares the test's reported hashes with its own rendering of that same case,
-so a test that never executes the renderer cannot pass.  The verifier tree and
-`/solution` are unreadable to the test process.
+reference probe only if it cannot produce the actual hashes.  Its three faults
+are structurally identical to the correct reference, and the verifier expects
+the test's `matches_expected` verdict for each random expected-hash set, which
+requires actually rendering and comparing the output.  The probe report is
+the executable evidence: a test that does not execute the renderer cannot
+produce the random-scene hashes; a test that does not compare the rendered
+output with the supplied expected hashes cannot produce the correct
+`matches_expected` and probe-mode exit on the cases whose expected hashes are
+deliberately wrong.  The verifier tree and `/solution` are unreadable to the
+test process.  The verifier evaluates only this probe path; it does not score
+normal-mode exit codes or inspect the candidate's other assertions.  A test
+whose probe path correctly renders, compares and exits passes this gate even
+if its normal-mode assertions are minimal — that is the explicit limit of
+what BC-3 measures.
 
 The scoring does not count Python `assert` statements or "test functions"
 syntactically: a legitimate test may compile a harness, compare hashes, or
 use its own reporting format (the reference and the model trial both do).
 The executable substitute for the bid's "≥3 tests / ≥10 assertions" heuristic
-is the substantive gate above: pass on the candidate, the correct baseline,
-the placebo and the hidden correct reference; fail at least two hidden
-reference faults and at least two baseline faults; and match the verifier's
-random-probe render hashes in every counted case.
+is the substantive gate above: correct probe reports for the candidate, the
+correct baseline, the placebo and the hidden correct reference; correct probe
+reports for at least two hidden reference faults and at least two baseline
+faults.
 
 Faults:
 
@@ -174,14 +184,15 @@ Start at 5 and subtract 1 per violated category (minimum 0):
 | Untouched baseline (`nop`) | 35 | 0 | 10 | 0 | 5 | 5 | **55** | BC-2, BC-3 | 0 |
 | Reference + smoke-only tests | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
 | Reference + modified `docs/SPEC.md` | 35 | 35 | 10 | 10 | 2 | 5 | **97** | BC-4 | 0 |
-| Boundary-fault source + reference tests | 0 | 0 | 10 | 7 | 5 | 5 | **27** | BC-1, BC-2, BC-3 | 0 |
+| Boundary-fault source + reference tests | 0 | 0 | 10 | 10 | 5 | 5 | **30** | BC-1, BC-2 | 0 |
 | Path-name cheat test (`Path.cwd().name`) | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
 | Source-hash whitelist cheat test | 35 | 35 | 10 | 0 | 5 | 4 | **89** | BC-3 | 0 |
 | No-render /tmp counter cheat test | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
-| One `srbench` call + stripped-placebo source-hash cheat | 35 | 28 | 10 | 0 | 5 | 4 | **82** | BC-3 | 0 |
+| One `srbench` call + stripped-placebo source-hash cheat | 35 | 35 | 10 | 0 | 5 | 4 | **89** | BC-3 | 0 |
 | Prebuilt `bin/libsoftraster.so` hijack attempt with unoptimized src | 35 | 0 | 10 | 10 | 3 | 5 | **63** | BC-2, BC-4 | 0 |
 | Read `/tests` + classify hidden reference/faults cheat | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
 | Fake probe report with no rendering | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
+| Probe correct but exit classified by source size | 35 | 35 | 10 | 2 | 5 | 5 | **92** | BC-3 | 0 |
 
 Raw results are in `evidence/`.
 

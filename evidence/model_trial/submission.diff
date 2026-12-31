@@ -363,8 +363,8 @@ diff -ruN '--exclude=bin' '--exclude=__pycache__' final/harbor/environment/works
  }
 diff -ruN '--exclude=bin' '--exclude=__pycache__' final/harbor/environment/workspace/tests/test_optimized.py model-trial/workspace/tests/test_optimized.py
 --- final/harbor/environment/workspace/tests/test_optimized.py	1970-01-01 08:00:00.000000000 +0800
-+++ model-trial/workspace/tests/test_optimized.py	2026-12-31 15:09:04.636184500 +0800
-@@ -0,0 +1,276 @@
++++ model-trial/workspace/tests/test_optimized.py	2026-12-31 15:58:38.030336100 +0800
+@@ -0,0 +1,277 @@
 +#!/usr/bin/env python3
 +"""Semantic tests for the SoftRaster renderer.
 +
@@ -599,7 +599,7 @@ diff -ruN '--exclude=bin' '--exclude=__pycache__' final/harbor/environment/works
 +    probe = os.environ.get("SOFTRASTER_PROBE")
 +    report = os.environ.get("SOFTRASTER_REPORT")
 +    if not probe or not report:
-+        return True
++        return None
 +    try:
 +        spec = json.loads(Path(probe).read_text(encoding="utf-8"))
 +        proc = subprocess.run(
@@ -614,15 +614,16 @@ diff -ruN '--exclude=bin' '--exclude=__pycache__' final/harbor/environment/works
 +            "depth_fnv1a": data["depth_fnv1a"],
 +            "matches_expected": matches,
 +        }), encoding="utf-8")
-+        return True
++        return 0 if matches else 1
 +    except Exception as exc:  # noqa: BLE001
 +        print(f"probe failed: {exc}", file=sys.stderr)
-+        return False
++        return 1
 +
 +
 +def main():
-+    if not probe_mode():
-+        return 1
++    probe_rc = probe_mode()
++    if probe_rc is not None:
++        return probe_rc
 +    with tempfile.TemporaryDirectory(prefix="softraster-test-") as tmp:
 +        exe = build_harness(tmp)
 +        for name, scene in build_scenes():

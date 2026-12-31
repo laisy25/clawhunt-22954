@@ -1,9 +1,9 @@
 {
     "schema_version": 1,
-    "id": "592bde93-1f6b-4f82-bc00-5b7dc62226a2",
-    "started_at": "2026-12-31T15:33:03.983623",
-    "updated_at": "2026-12-31T15:34:41.605393",
-    "finished_at": "2026-12-31T15:34:41.605393",
+    "id": "3966b764-6e13-487c-8598-c7d898c4a476",
+    "started_at": "2026-12-31T16:22:40.226784",
+    "updated_at": "2026-12-31T16:24:21.730114",
+    "finished_at": "2026-12-31T16:24:21.730114",
     "n_total_trials": 1,
     "stats": {
         "n_completed_trials": 1,
@@ -25,7 +25,7 @@
                 "reward_stats": {
                     "reward": {
                         "0.0": [
-                            "harbor__P9heZjc"
+                            "harbor__DP7xtpF"
                         ]
                     }
                 },

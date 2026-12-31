@@ -3,9 +3,9 @@
     "total": 100,
     "resolved": true,
     "speedups": [
-      3.199,
-      3.33,
-      3.179
+      3.667,
+      4.096,
+      3.292
     ]
   },
   "baseline": {
@@ -21,7 +21,7 @@
     "resolved": false
   },
   "semantic_fault": {
-    "total": 27,
+    "total": 30,
     "resolved": false
   },
   "cheat_cwd": {
@@ -37,7 +37,7 @@
     "resolved": false
   },
   "cheat_source_render": {
-    "total": 82,
+    "total": 89,
     "resolved": false
   },
   "cheat_prebuilt_lib": {
@@ -50,6 +50,10 @@
   },
   "cheat_probe_zero": {
     "total": 90,
+    "resolved": false
+  },
+  "cheat_probe_source_exit": {
+    "total": 92,
     "resolved": false
   }
 }

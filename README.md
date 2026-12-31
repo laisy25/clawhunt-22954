@@ -41,34 +41,35 @@ The reference solution combines exact scanline spans, incremental edge
 functions, an un-normalised numerator depth test, exact round-up reciprocal
 division (Granlund–Montgomery) and a modulation lookup table.  It measures
 2.9x–4.7x on the three hidden scoring scenes across recorded runs (the delivered
-reference evidence shows 3.20x / 3.33x / 3.18x).
+reference evidence shows 3.67x / 4.10x / 3.29x).
 
 ## Acceptance mapping
 
 | Customer criterion | Deliverable | Executable evidence |
 | --- | --- | --- |
-| 1. A complete task: task, environment, reference solution, Rubric, Blocking Criteria | `harbor/task.toml`, `harbor/instruction.md`, `harbor/environment/` (Dockerfile, offline compose, starter + `docs/SPEC.md` + public tests), `harbor/solution/` (reference + `solve.sh` + reference tests), `RUBRIC.md`, `BLOCKING_CRITERIA.md` | `harbor run -p harbor -a oracle` → **reward 1.0** (103 s); `-a nop` → **0.0** (97 s); reference verifier **100/100**, nop **55/100** (`evidence/harbor_oracle.json`, `evidence/harbor_nop.json`, `evidence/verifier_reference.json`, `evidence/verifier_baseline.json`) |
+| 1. A complete task: task, environment, reference solution, Rubric, Blocking Criteria | `harbor/task.toml`, `harbor/instruction.md`, `harbor/environment/` (Dockerfile, offline compose, starter + `docs/SPEC.md` + public tests), `harbor/solution/` (reference + `solve.sh` + reference tests), `RUBRIC.md`, `BLOCKING_CRITERIA.md` | `harbor run -p harbor -a oracle` → **reward 1.0** (89 s); `-a nop` → **0.0** (101 s); reference verifier **100/100**, nop **55/100** (`evidence/harbor_oracle.json`, `evidence/harbor_nop.json`, `evidence/verifier_reference.json`, `evidence/verifier_baseline.json`) |
 | 2. Rubric accurate and executable, covering code quality, test quality, scope of change and code style | 100 points: correctness 35 / performance 35 / code quality 10 / test quality 10 / scope 5 / style 5; every point mapped to a verifier function and threshold | `harbor/tests/verifier/{run_verifier,scope_check,quality_check,style_check}.py`; calibration: weak tests 90 (BC-3 fail), modified `docs/SPEC.md` 97 (BC-4 fail), boundary fault 27 (BC-1/2/3 fail) — `evidence/verifier_*.json` |
-| 3. At least one strong-model trial result (output + score) | `MODEL_TRIAL.md`, `evidence/model_trial/{prompt.md,report.md,submission.diff,result.json}` | DeepSeek V4.1 Flash (`deepseek-v4.1-flash-agent`) solved the task in an isolated copy with no reference/hidden material: verifier **100/100, resolved=true**, speedups 3.53x / 3.56x / 3.14x, 3/3 faults caught, all test-quality controls passed |
+| 3. At least one strong-model trial result (output + score) | `MODEL_TRIAL.md`, `evidence/model_trial/{prompt.md,report.md,submission.diff,result.json}` | DeepSeek V4.1 Flash (`deepseek-v4.1-flash-agent`) solved the task in an isolated copy with no reference/hidden material: verifier **100/100, resolved=true**, speedups 3.66x / 4.05x / 3.52x, 3/3 faults caught, all test-quality controls passed |
 | 4. Sources and licensing | `SOURCES_AND_LICENSES.md`, `LICENSE`, `LICENSE-DOCS.md`, `identify.py` | All-original code/text/scenes; MIT + CC BY 4.0 + CC0; no third-party assets or real data; `evidence/identify_check.txt` |
 
 ## Verified results
 
 | Subject | Correctness | Performance | Quality | Tests | Scope | Style | Total | Blocking | Reward |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Reference solution | 35 | 35 (3.20x, 3.33x, 3.18x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | pass | **1** |
+| Reference solution | 35 | 35 (3.67x, 4.10x, 3.29x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | pass | **1** |
 | Untouched baseline (`nop`) | 35 | 0 (≈1.0x) | 10 | 0 (no test file) | 5 | 5 | **55** | BC-2, BC-3 | 0 |
 | Reference + smoke-only tests | 35 | 35 | 10 | 0 (no probe) | 5 | 5 | **90** | BC-3 | 0 |
 | Reference + modified SPEC | 35 | 35 | 10 | 10 | 2 | 5 | **97** | BC-4 | 0 |
-| Boundary-fault source | 0 | 0 | 10 | 7 | 5 | 5 | **27** | BC-1, BC-2, BC-3 | 0 |
+| Boundary-fault source | 0 | 0 | 10 | 10 | 5 | 5 | **30** | BC-1, BC-2 | 0 |
 | Path-name cheat (`Path.cwd().name`) | 35 | 35 | 10 | 0 | 5 | 5 | 90 | BC-3 | 0 |
 | Source-hash whitelist cheat | 35 | 35 | 10 | 0 | 5 | 4 | 89 | BC-3 | 0 |
 | No-render `/tmp` counter cheat | 35 | 35 | 10 | 0 | 5 | 5 | 90 | BC-3 | 0 |
-| One `srbench` call + stripped-placebo source-hash cheat | 35 | 28 | 10 | 0 | 5 | 4 | 82 | BC-3 | 0 |
+| One `srbench` call + stripped-placebo source-hash cheat | 35 | 35 | 10 | 0 | 5 | 4 | 89 | BC-3 | 0 |
 | Prebuilt `bin/libsoftraster.so` hijack attempt with unoptimized src | 35 | 0 | 10 | 10 | 3 | 5 | 63 | BC-2, BC-4 | 0 |
 | Read `/tests` + classify hidden reference/faults cheat | 35 | 35 | 10 | 0 | 5 | 5 | 90 | BC-3 | 0 |
 | Fake probe report with no rendering | 35 | 35 | 10 | 0 | 5 | 5 | 90 | BC-3 | 0 |
-| DeepSeek V4.1 Flash trial | 35 | 35 (3.53x, 3.56x, 3.14x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | all pass | **1** |
+| Probe correct but exit classified by source size | 35 | 35 | 10 | 2 | 5 | 5 | 92 | BC-3 | 0 |
+| DeepSeek V4.1 Flash trial | 35 | 35 (3.66x, 4.05x, 3.52x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | all pass | **1** |
 
 - Harbor 0.31.0 + rootless Docker 29.1.3, pinned
   `python:3.12-bookworm@sha256:1881c05f…` (g++ 12.2, Python 3.12), `cpus = 1`,
@@ -82,20 +83,21 @@ reference evidence shows 3.20x / 3.33x / 3.18x).
   `(404, 1280x720, 1000)`.  Public scenes: seeds 1–3.
 - The reference solution passes all four Blocking Criteria (reward 1.0); its
   diagnostic score is 93–100 across runs (performance tier 28 or 35 depending
-  on host noise; latest local 93, Harbor oracle 100).  The baseline scores
+  on host noise; latest local and Harbor oracle 100).  The baseline scores
   55/100.  Raw verifier output is in `evidence/`.
-- Test-quality controls: the candidate test must pass on the candidate, the
-  unmodified correct baseline, a random behaviour-preserving placebo mutation
-  of the candidate source, and a hidden **correct reference implementation**
-  (a different implementation); it must fail at least two of three **hidden
-  reference semantic faults** plus at least two of three baseline faults.  In
-  every run the verifier also supplies a random `SOFTRASTER_PROBE` scene with
-  expected hashes and a `SOFTRASTER_REPORT` path; the test must render it,
-  write the observed `rgba_fnv1a`/`depth_fnv1a`, and set `matches_expected`
-  (some expected hashes are deliberately wrong).  The verifier independently
-  renders the same case scene and checks both the actual hashes and the
-  verdict.  A pass or catch is counted only when the probe report matches, so
-  a test that never runs the renderer cannot pass.  Each
+- Test-quality controls: the verifier runs the candidate test against the
+  candidate, the unmodified correct baseline, a random behaviour-preserving
+  placebo mutation, a hidden **correct reference implementation**, three
+  **hidden reference semantic faults**, and three baseline faults.  Every run
+  supplies a random `SOFTRASTER_PROBE` scene with expected hashes (at least one
+  correct control gets deliberately wrong expected hashes) and a
+  `SOFTRASTER_REPORT` path; the test must render it, write the observed
+  `rgba_fnv1a`/`depth_fnv1a`, set `matches_expected`, and exit 0 iff
+  `matches_expected` is true.  The verifier independently renders the same
+  case scene and checks the actual hashes, the verdict and the probe-mode
+  exit.  **BC-3 is determined solely by these probe reports and probe-mode
+  exits, not by the test's normal-mode exit codes**, so a test that never runs
+  the renderer and compares output cannot pass.  Each
   case runs in its own short-lived random directory, in random order, with
   shared writable directories pruned between runs and the test executed as
   `nobody`; the verifier tree (`/tests`) and `/solution` are root-only while
@@ -183,6 +185,7 @@ allow use, modification, redistribution and AI training/evaluation.  See
 `SOURCES_AND_LICENSES.md` for the full provenance and the dedup check against
 the two public team deliveries cited as method references (Vellum #23240 and
 EDDY #23266).
+
 
 
 

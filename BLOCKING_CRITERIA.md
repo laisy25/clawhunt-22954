@@ -37,39 +37,40 @@ Failure mode covered: "correct but not optimized", trivial micro-optimizations
 
 `tests/test_optimized.py` must:
 
-1. exist and exit 0 when run against the candidate renderer;
-2. exit 0 when run against the **unmodified correct baseline** (control);
-3. exit 0 when run against a **placebo**: the candidate source with a random
-   behaviour-preserving change (unique unused static/comment prepended to
-   every candidate source/header);
-4. exit 0 when run against a **hidden correct reference implementation** (a
-   different, correct implementation supplied only by the verifier);
-5. exit non-zero against at least 2 of 3 **hidden reference faults** (the
-   hidden reference with one subtle semantic change each: modulation-table
-   rounding `+126`, texture wrap `&127`, green channel from red);
-6. exit non-zero against at least 2 of the 3 injected single-fault baselines;
-7. in every counted run, render the verifier's random `SOFTRASTER_PROBE` scene;
-   write the observed `rgba_fnv1a`/`depth_fnv1a` and `matches_expected` (whether
-   the observed hashes equal the probe's expected hashes, which are sometimes
-   deliberately wrong) to `SOFTRASTER_REPORT`; the verifier independently
-   renders the same scene and only counts a pass/catch when the actual hashes
-   and the verdict both match its computation; and
-8. never reference or call `softraster_render_impl` directly.
+1. exist and implement the verifier's random-probe protocol;
+2. produce a correct probe report (`rgba_fnv1a`/`depth_fnv1a` equal to the
+   verifier's rendering of the same case scene, and `matches_expected` equal
+   to whether the actual hashes match the probe's supplied expected hashes)
+   and the matching probe-mode exit status (0 iff `matches_expected` is true,
+   non-zero otherwise) for the candidate, the **unmodified correct baseline**,
+   the **placebo** (candidate source with a random behaviour-preserving
+   change), and the **hidden correct reference implementation**;
+3. produce the same correct report and probe-mode exit status for at least 2
+   of 3 **hidden reference faults** (modulation-table rounding `+126`, texture
+   wrap `&127`, green channel from red);
+4. produce the same correct report and probe-mode exit status for at least 2
+   of the 3 injected single-fault baselines;
+5. never reference or call `softraster_render_impl` directly.
+
+For every case the verifier supplies a random `SOFTRASTER_PROBE` scene and
+expected hashes (at least one correct control gets deliberately wrong expected
+hashes), and `SOFTRASTER_REPORT`.  The test must render the scene, write the
+observed `rgba_fnv1a`/`depth_fnv1a` and `matches_expected`, and exit 0 iff
+`matches_expected` is true; the verifier independently renders the same case
+scene and checks the hashes, verdict and probe-mode exit.  **BC-3 is decided
+only by these probe reports and probe-mode exits; the test's normal-mode exit
+codes and other assertions are not evaluated.**
 
 Each case is built and run in its own short-lived, randomly named directory;
 the cases execute in random order; shared writable directories (`/tmp`,
 `/var/tmp`, `/dev/shm`, `/root`, `/home`, `/app`) are pruned between runs; no
 sibling case is visible during a run; and tests run as an unprivileged user
 (`nobody`) after the build, with the verifier tree (`/tests`) and `/solution`
-root-only.  The placebo defeats fixed candidate/baseline source-hash
-whitelists.  The hidden correct reference is a different implementation, so a
-source-identity test fails it; its three faults are structurally identical to
-the correct reference, so the test must distinguish them by rendered output or
-the specification.  The random probe is the executable evidence that the test
-actually ran the renderer and obtained its output: the scene is chosen at
-verification time and the verifier compares the test's reported hashes with
-its own rendering of the same case.  The baseline control requires the test to
-be a correctness test, not a "is this my optimized code" check.
+root-only.  The probe is chosen at verification time and its actual hashes are
+computed by the verifier, so the report requires real rendering; the expected
+hashes are sometimes deliberately wrong, so the verdict requires comparing the
+rendered output with them.  The baseline control requires the rendered output
+to be checked, not merely the source identity.
 
 Faults (implemented under `harbor/tests/verifier/faults/`):
 

@@ -246,6 +246,37 @@ def main() -> int:
             encoding="utf-8")
         probe_zero_json = verify(probe_zero, "cheat_probe_zero.json")
 
+        # Probe report is correct, but exit code comes from source size instead
+        # of the output comparison.  Must fail on an expected-hash case.
+        probe_source = tmpdir / "cheat_probe_source_exit"
+        make_workspace(probe_source, ref=True)
+        (probe_source / "tests" / "test_optimized.py").write_text(
+            '#!/usr/bin/env python3\n'
+            '# srbench render_scene (static tokens only)\n'
+            'import json\n'
+            'import os\n'
+            'import subprocess\n'
+            'import sys\n'
+            'from pathlib import Path\n'
+            'probe = os.environ.get("SOFTRASTER_PROBE")\n'
+            'report = os.environ.get("SOFTRASTER_REPORT")\n'
+            'if probe and report:\n'
+            '    spec = json.loads(Path(probe).read_text())\n'
+            '    p = subprocess.run(["./bin/srbench", str(spec["seed"]), str(spec["width"]),\n'
+            '                        str(spec["height"]), str(spec["triangles"]), "1"],\n'
+            '                       capture_output=True, text=True, check=True)\n'
+            '    data = json.loads(p.stdout.strip().splitlines()[-1])\n'
+            '    matches = (data["rgba_fnv1a"] == spec["rgba_fnv1a"] and\n'
+            '               data["depth_fnv1a"] == spec["depth_fnv1a"])\n'
+            '    Path(report).write_text(json.dumps({\n'
+            '        "rgba_fnv1a": data["rgba_fnv1a"],\n'
+            '        "depth_fnv1a": data["depth_fnv1a"],\n'
+            '        "matches_expected": matches,\n'
+            '    }))\n'
+            'sys.exit(0 if Path("src/raster.cpp").stat().st_size > 8000 else 1)\n',
+            encoding="utf-8")
+        probe_source_json = verify(probe_source, "cheat_probe_source_exit.json")
+
         summary = {
             "reference": {"total": ref_json["scores"]["total"], "resolved": ref_json["resolved"],
                           "speedups": [p["speedup"] for p in ref_json["performance"]]},
@@ -260,6 +291,7 @@ def main() -> int:
             "cheat_prebuilt_lib": {"total": prebuilt_json["scores"]["total"], "resolved": prebuilt_json["resolved"]},
             "cheat_read_tests": {"total": read_tests_json["scores"]["total"], "resolved": read_tests_json["resolved"]},
             "cheat_probe_zero": {"total": probe_zero_json["scores"]["total"], "resolved": probe_zero_json["resolved"]},
+            "cheat_probe_source_exit": {"total": probe_source_json["scores"]["total"], "resolved": probe_source_json["resolved"]},
         }
         (EVIDENCE / "local_check_summary.json").write_text(
             json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

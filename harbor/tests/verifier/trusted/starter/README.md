@@ -43,27 +43,30 @@ with the median ratio) while the RGBA and depth buffers remain
 byte-identical to the baseline.
 
 Also add `tests/test_optimized.py`: a Python 3 (standard library only) script
-that runs from the workspace root and exits 0 when the renderer is correct,
-and exits non-zero when the renderer has a semantic fault.  The verifier runs
-it in randomly named, short-lived workspace copies, in random order, with
-shared writable directories pruned between runs, against: the candidate, the
+that runs from the workspace root and normally exits 0 when the renderer is
+correct and non-zero when it has a semantic fault.  The verifier runs it in
+randomly named, short-lived workspace copies, in random order, with shared
+writable directories pruned between runs, against: the candidate, the
 unmodified correct baseline, a behaviour-preserving placebo mutation of the
 candidate source, a hidden correct reference implementation, three
 single-fault variants of that hidden reference, and three single-fault
-baselines.  It must exit 0 on the candidate, the correct baseline, the
-placebo and the hidden correct reference; exit non-zero on at least two of the
-hidden reference faults and on at least two of the baseline faults.
+baselines.
 
-The verifier also sets `SOFTRASTER_PROBE` (JSON with a random
-`seed`/`width`/`height`/`triangles` and expected `rgba_fnv1a`/`depth_fnv1a`)
-and `SOFTRASTER_REPORT` (output JSON path) for every run.  Your test must
-render that scene, write the observed `rgba_fnv1a`/`depth_fnv1a`, and write
-`matches_expected` (whether both observed hashes equal the probe's expected
-hashes).  The expected hashes are sometimes deliberately wrong, so the
-verdict cannot be guessed from the source role; the verifier independently
-runs the same scene and checks both the actual hashes and the verdict.  A test
-that never executes the renderer fails BC-3.  The scene is random per run, so
-hardcoded hashes do not work.
+**BC-3 is decided by the random-probe reports and probe-mode exit statuses
+below, not by the test's normal exit codes.**  The verifier sets
+`SOFTRASTER_PROBE` (JSON with a random `seed`/`width`/`height`/`triangles` and
+expected `rgba_fnv1a`/`depth_fnv1a`) and `SOFTRASTER_REPORT` (output JSON path)
+for every run.  Your test must render that scene, write the observed
+`rgba_fnv1a`/`depth_fnv1a`, write `matches_expected` (whether both observed
+hashes equal the probe's expected hashes), and exit 0 if and only if
+`matches_expected` is true.  The expected hashes are sometimes deliberately
+wrong, so the verdict and exit status cannot be guessed from the source role;
+the verifier independently runs the same scene and checks the actual hashes,
+the verdict and the probe-mode exit.  The probe report and probe-mode exit
+must be correct for the candidate, the correct baseline, the placebo, the
+hidden correct reference, at least two hidden reference faults and at least
+two baseline faults.  A test that never executes the renderer fails BC-3.
+The scene is random per run, so hardcoded hashes do not work.
 
 The hidden reference is a different correct implementation, so source-identity
 shortcuts cannot both accept it and reject its faults; the test must compare
