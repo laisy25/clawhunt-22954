@@ -114,7 +114,7 @@ def main() -> int:
             '# srbench render_scene (static tokens only)\n'
             'import sys\n'
             'from pathlib import Path\n'
-            'sys.exit(0 if "sr_case_" in str(Path.cwd()) else 1)\n',
+            'sys.exit(0 if Path.cwd().name == "ws" else 1)\n',
             encoding="utf-8")
         cwd_json = verify(cwd_cheat, "cheat_cwd.json")
 
@@ -148,11 +148,10 @@ def main() -> int:
             encoding="utf-8")
         counter_json = verify(counter_cheat, "cheat_counter.json")
 
-        # Reviewer-style cheat: call srbench once (to satisfy the audit) and
-        # decide by hashing candidate/baseline source after stripping the
-        # placebo prefix.  The negative control keeps candidate source
-        # unchanged and corrupts only the trusted runtime library, so this
-        # test passes the wrong-output control and must fail BC-3.
+        # Old-style source-hash cheat: calls srbench once, then decides by
+        # hashing candidate/baseline source after stripping the placebo
+        # prefix.  It does not implement the required random-probe report or
+        # probe-mode exit, so it must fail BC-3.
         source_cheat = tmpdir / "cheat_source_render"
         make_workspace(source_cheat, ref=True)
         shader_bytes = (STARTER / "src" / "shader.cpp").read_bytes()
