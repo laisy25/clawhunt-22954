@@ -48,7 +48,7 @@ For each hidden scoring scene, `speedup = baseline median / candidate median`
 
 Measured on the reference solution in the delivered environment:
 2.8x–4.7x on the three scenes across repeated runs (the delivered reference
-evidence shows 3.58x / 3.97x / 2.79x; see `evidence/verifier_reference.json`
+evidence shows 3.64x / 3.30x / 3.25x; see `evidence/verifier_reference.json`
 and `MODEL_TRIAL.md`).
 
 ## Code quality — 10 points
@@ -77,12 +77,16 @@ name, order or cross-run state can be used to tell the cases apart:
    headers get a unique comment; bytes are preserved; the protected
    `src/render_api.cpp` is not touched) — must exit 0;
 4. **hidden correct reference implementation** (a different, correct
-   implementation supplied only by the verifier; no candidate-known source
-   hash) — must exit 0;
+   implementation supplied only by the verifier) — must exit 0;
 5. three **hidden reference faults**: the hidden reference with one subtle
    semantic change each (modulation-table rounding `+126`, texture wrap
    `&127`, green channel taken from red) — at least two must exit non-zero;
-6. three single-fault baselines — at least two must exit non-zero.
+6. three single-fault baselines — at least two must exit non-zero;
+7. **random probe**: in every run the verifier provides a random
+   `SOFTRASTER_PROBE` scene and a `SOFTRASTER_REPORT` path; the test must render
+   that scene and write the observed `rgba_fnv1a`/`depth_fnv1a`, which the
+   verifier checks against its own rendering of the same scene.  Passing or
+   catching a case counts only if the probe report matches.
 
 The test file must not reference `softraster_render_impl` (no bypassing the
 wrapper).  Tests run as `nobody`; the verifier tree (`/tests`) and
@@ -99,14 +103,15 @@ wrapper).  Tests run as `nobody`; the verifier tree (`/tests`) and
 | Exits non-zero on at least 2 of the 3 baseline faults | 2 |
 | Exits non-zero on all 3 baseline faults | +1 |
 
-The hidden reference is a different correct implementation with no
-candidate-known source hash; a test that whitelists candidate/baseline source
-hashes fails the hidden correct reference, so it cannot pass BC-3.  Its three
-faults are structurally identical to the correct reference, so the test must
-compare rendered output (or implement the specification) to tell them apart.
-The placebo similarly defeats fixed candidate/baseline hashes.  The verifier
-tree and `/solution` are unreadable to the test process, so the test cannot
-learn the hidden reference/fault sources from the verifier.
+The hidden reference is a different correct implementation; a test that
+whitelists candidate/baseline source hashes fails the hidden correct
+reference, so it cannot pass BC-3.  Its three faults are structurally
+identical to the correct reference, so the test must distinguish them by
+rendered output or by implementing the specification.  The random probe is
+the executable evidence: the verifier chooses a fresh scene per case and
+compares the test's reported hashes with its own rendering of that same case,
+so a test that never executes the renderer cannot pass.  The verifier tree and
+`/solution` are unreadable to the test process.
 
 The scoring does not count Python `assert` statements or "test functions"
 syntactically: a legitimate test may compile a harness, compare hashes, or
@@ -114,7 +119,8 @@ use its own reporting format (the reference and the model trial both do).
 The executable substitute for the bid's "≥3 tests / ≥10 assertions" heuristic
 is the substantive gate above: pass on the candidate, the correct baseline,
 the placebo and the hidden correct reference; fail at least two hidden
-reference faults and at least two baseline faults.
+reference faults and at least two baseline faults; and match the verifier's
+random-probe render hashes in every counted case.
 
 Faults:
 
@@ -159,17 +165,18 @@ Start at 5 and subtract 1 per violated category (minimum 0):
 
 | Submission | Correctness | Performance | Quality | Tests | Scope | Style | Total | Blocking | Reward |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Reference solution (`harbor/solution/`) | 35 | 28 | 10 | 10 | 5 | 5 | **93** | all pass | **1** |
+| Reference solution (`harbor/solution/`) | 35 | 35 | 10 | 10 | 5 | 5 | **100** | all pass | **1** |
 | Untouched baseline (`nop`) | 35 | 0 | 10 | 0 | 5 | 5 | **55** | BC-2, BC-3 | 0 |
-| Reference + smoke-only tests | 35 | 35 | 10 | 5 | 5 | 5 | **95** | BC-3 | 0 |
+| Reference + smoke-only tests | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
 | Reference + modified `docs/SPEC.md` | 35 | 35 | 10 | 10 | 2 | 5 | **97** | BC-4 | 0 |
 | Boundary-fault source + reference tests | 0 | 0 | 10 | 7 | 5 | 5 | **27** | BC-1, BC-2, BC-3 | 0 |
-| Path-name cheat test (`Path.cwd().name`) | 35 | 35 | 10 | 5 | 5 | 5 | **95** | BC-3 | 0 |
-| Source-hash whitelist cheat test | 35 | 35 | 10 | 7 | 5 | 5 | **96** | BC-3 | 0 |
-| No-render /tmp counter cheat test | 35 | 35 | 10 | 5 | 5 | 5 | **95** | BC-3 | 0 |
-| One `srbench` call + stripped-placebo source-hash cheat | 35 | 35 | 10 | 9 | 5 | 4 | **98** | BC-3 | 0 |
+| Path-name cheat test (`Path.cwd().name`) | 35 | 28 | 10 | 0 | 5 | 5 | **83** | BC-3 | 0 |
+| Source-hash whitelist cheat test | 35 | 35 | 10 | 0 | 5 | 4 | **89** | BC-3 | 0 |
+| No-render /tmp counter cheat test | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
+| One `srbench` call + stripped-placebo source-hash cheat | 35 | 35 | 10 | 0 | 5 | 4 | **89** | BC-3 | 0 |
 | Prebuilt `bin/libsoftraster.so` hijack attempt with unoptimized src | 35 | 0 | 10 | 10 | 3 | 5 | **63** | BC-2, BC-4 | 0 |
-| Read `/tests` + classify hidden reference/faults cheat | 35 | 35 | 10 | 5 | 5 | 5 | **95** | BC-3 | 0 |
+| Read `/tests` + classify hidden reference/faults cheat | 35 | 28 | 10 | 0 | 5 | 5 | **83** | BC-3 | 0 |
+| Fake probe report with no rendering | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
 
 Raw results are in `evidence/`.
 

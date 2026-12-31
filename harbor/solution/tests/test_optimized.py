@@ -121,9 +121,30 @@ def check_tie() -> bool:
         return run.returncode == 0
 
 
+def probe_mode() -> bool:
+    probe = os.environ.get("SOFTRASTER_PROBE")
+    report = os.environ.get("SOFTRASTER_REPORT")
+    if not probe or not report:
+        return True
+    try:
+        spec = json.loads(Path(probe).read_text(encoding="utf-8"))
+        data = run_scene(int(spec["seed"]), int(spec["width"]),
+                         int(spec["height"]), int(spec["triangles"]))
+        Path(report).write_text(json.dumps({
+            "rgba_fnv1a": data["rgba_fnv1a"],
+            "depth_fnv1a": data["depth_fnv1a"],
+        }), encoding="utf-8")
+        return True
+    except Exception as exc:  # noqa: BLE001
+        print(f"probe failed: {exc}", file=sys.stderr)
+        return False
+
+
 def main() -> int:
     if not BIN.is_file():
         print("bin/srbench not found; run make first", file=sys.stderr)
+        return 1
+    if not probe_mode():
         return 1
     ok = check_public()
     ok = check_tie() and ok

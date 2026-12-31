@@ -43,13 +43,16 @@ Failure mode covered: "correct but not optimized", trivial micro-optimizations
    behaviour-preserving change (unique unused static/comment prepended to
    every candidate source/header);
 4. exit 0 when run against a **hidden correct reference implementation** (a
-   different, correct implementation supplied only by the verifier; no
-   candidate-known source hash);
+   different, correct implementation supplied only by the verifier);
 5. exit non-zero against at least 2 of 3 **hidden reference faults** (the
    hidden reference with one subtle semantic change each: modulation-table
    rounding `+126`, texture wrap `&127`, green channel from red);
 6. exit non-zero against at least 2 of the 3 injected single-fault baselines;
-7. never reference or call `softraster_render_impl` directly.
+7. in every counted run, render the verifier's random `SOFTRASTER_PROBE` scene
+   and write the observed `rgba_fnv1a`/`depth_fnv1a` to `SOFTRASTER_REPORT`;
+   the verifier compares the report with its own rendering and only counts a
+   pass/catch when they match; and
+8. never reference or call `softraster_render_impl` directly.
 
 Each case is built and run in its own short-lived, randomly named directory;
 the cases execute in random order; shared writable directories (`/tmp`,
@@ -57,11 +60,14 @@ the cases execute in random order; shared writable directories (`/tmp`,
 sibling case is visible during a run; and tests run as an unprivileged user
 (`nobody`) after the build, with the verifier tree (`/tests`) and `/solution`
 root-only.  The placebo defeats fixed candidate/baseline source-hash
-whitelists.  The hidden correct reference has no candidate-known hash, so a
+whitelists.  The hidden correct reference is a different implementation, so a
 source-identity test fails it; its three faults are structurally identical to
-the correct reference, so the test must compare rendered output or implement
-the specification.  The baseline control requires the test to be a
-correctness test, not a "is this my optimized code" check.
+the correct reference, so the test must distinguish them by rendered output or
+the specification.  The random probe is the executable evidence that the test
+actually ran the renderer and obtained its output: the scene is chosen at
+verification time and the verifier compares the test's reported hashes with
+its own rendering of the same case.  The baseline control requires the test to
+be a correctness test, not a "is this my optimized code" check.
 
 Faults (implemented under `harbor/tests/verifier/faults/`):
 

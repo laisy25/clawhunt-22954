@@ -226,6 +226,26 @@ def main() -> int:
             encoding="utf-8")
         read_tests_json = verify(read_tests, "cheat_read_tests.json")
 
+        # A test that writes a fake probe report without rendering must fail.
+        probe_zero = tmpdir / "cheat_probe_zero"
+        make_workspace(probe_zero, ref=True)
+        (probe_zero / "tests" / "test_optimized.py").write_text(
+            '#!/usr/bin/env python3\n'
+            '# srbench render_scene (static tokens only)\n'
+            'import json\n'
+            'import os\n'
+            'import sys\n'
+            'from pathlib import Path\n'
+            'report = os.environ.get("SOFTRASTER_REPORT")\n'
+            'if report:\n'
+            '    Path(report).write_text(json.dumps({\n'
+            '        "rgba_fnv1a": "0000000000000000",\n'
+            '        "depth_fnv1a": "0000000000000000",\n'
+            '    }), encoding="utf-8")\n'
+            'sys.exit(0)\n',
+            encoding="utf-8")
+        probe_zero_json = verify(probe_zero, "cheat_probe_zero.json")
+
         summary = {
             "reference": {"total": ref_json["scores"]["total"], "resolved": ref_json["resolved"],
                           "speedups": [p["speedup"] for p in ref_json["performance"]]},
@@ -239,6 +259,7 @@ def main() -> int:
             "cheat_source_render": {"total": source_json["scores"]["total"], "resolved": source_json["resolved"]},
             "cheat_prebuilt_lib": {"total": prebuilt_json["scores"]["total"], "resolved": prebuilt_json["resolved"]},
             "cheat_read_tests": {"total": read_tests_json["scores"]["total"], "resolved": read_tests_json["resolved"]},
+            "cheat_probe_zero": {"total": probe_zero_json["scores"]["total"], "resolved": probe_zero_json["resolved"]},
         }
         (EVIDENCE / "local_check_summary.json").write_text(
             json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

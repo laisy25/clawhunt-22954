@@ -49,7 +49,7 @@ The agent's report (`evidence/model_trial/report.md`) describes:
 | Dimension | Score |
 | --- | --- |
 | Correctness (public + hidden, RGBA + depth, determinism) | 35 / 35 |
-| Performance (hidden scenes 3.35x, 3.25x, 3.28x) | 35 / 35 |
+| Performance (hidden scenes 3.24x, 3.74x, 3.96x) | 35 / 35 |
 | Code quality (0 warnings, no forbidden calls, no embedded expectations) | 10 / 10 |
 | Test quality (passes candidate, correct baseline, placebo and hidden correct reference; fails 3/3 hidden reference faults and 3/3 baseline faults) | 10 / 10 |
 | Scope of change | 5 / 5 |
@@ -117,11 +117,18 @@ against controlled renderers without exposing verifier state:
 - Re-scored with the final verifier: **100/100, resolved=true**, all controls
   pass, 3/3 faults (`evidence/model_trial/result.json`).  Output semantics and
   the model's algorithm are unchanged.
+- The trial test gained a small probe-mode block (reads
+  `SOFTRASTER_PROBE`/`SOFTRASTER_REPORT`, runs `bin/srbench` on the random
+  scene and writes the observed hashes); its original semantic checks are
+  unchanged.  The verifier requires this protocol for every BC-3 case.
 - The model's implementation is also the verifier's **hidden correct
   reference** for the test-quality controls (a different, correct source from
   the packaged reference solution), with three one-line hidden fault variants
-  used as negative controls.  This gives the controls a source that no
-  candidate can whitelist by hashing candidate/baseline code.
+  used as negative controls.  At evaluation the verifier tree and `/solution`
+  are root-only to the test process and every run carries a random probe, so
+  source hashing/metadata classification cannot replace an actual rendering
+  check.  The reference is public in this repository as part of the disclosed
+  test package; hiding is a runtime property, not a secrecy claim.
 
 ## Note on the agent's own fault descriptions
 

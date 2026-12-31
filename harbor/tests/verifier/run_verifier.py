@@ -238,13 +238,20 @@ def _chown_tree(root: Path, uid: int, gid: int) -> None:
                 pass
 
 
-def run_test(workspace: Path, label: str) -> dict:
+def run_test(workspace: Path, label: str, probe: Path, report: Path) -> dict:
     test = workspace / "tests" / "test_optimized.py"
     if not test.is_file():
         return {"label": label, "ran": False, "returncode": None,
                 "tail": "test file missing"}
     env = dict(os.environ)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["SOFTRASTER_PROBE"] = str(probe)
+    env["SOFTRASTER_REPORT"] = str(report)
+    try:
+        if report.exists():
+            report.unlink()
+    except OSError:
+        pass
     ids = _sandbox_ids()
     run_kwargs: dict = {}
     if ids is not None:
@@ -477,8 +484,42 @@ def main() -> int:
                     if not ok:
                         return {"label": label, "build_ok": False, "ran": False,
                                 "returncode": None, "tail": err[-400:]}
-                    res = run_test(ws, label)
+                    seed = 700000 + secrets.randbelow(200000)
+                    pw, ph, ptris = 96, 64, 12
+                    probe = ws / "probe.json"
+                    report = ws / "report.json"
+                    probe.write_text(json.dumps({
+                        "seed": seed, "width": pw, "height": ph, "triangles": ptris,
+                    }), encoding="utf-8")
+                    try:
+                        actual = run_scene(ws / "bin" / "srbench", seed, pw, ph, ptris, 1)
+                        expected = run_scene(baseline_bin, seed, pw, ph, ptris, 1)
+                    except Exception as exc:  # noqa: BLE001
+                        return {"label": label, "build_ok": False, "ran": False,
+                                "returncode": None, "tail": f"probe render failed: {exc}"}
+                    res = run_test(ws, label, probe, report)
                     res["build_ok"] = True
+                    reported = None
+                    try:
+                        reported = json.loads(report.read_text(encoding="utf-8"))
+                    except (OSError, ValueError):
+                        reported = None
+                    probe_ok = bool(
+                        isinstance(reported, dict) and
+                        reported.get("rgba_fnv1a") == actual["rgba_fnv1a"] and
+                        reported.get("depth_fnv1a") == actual["depth_fnv1a"])
+                    res["probe"] = {
+                        "seed": seed, "width": pw, "height": ph, "triangles": ptris,
+                        "actual_rgba": actual["rgba_fnv1a"],
+                        "actual_depth": actual["depth_fnv1a"],
+                        "reported": reported,
+                        "probe_ok": probe_ok,
+                        "expected_correct_rgba": expected["rgba_fnv1a"],
+                        "expected_correct_depth": expected["depth_fnv1a"],
+                        "control_differs_from_correct": bool(
+                            actual["rgba_fnv1a"] != expected["rgba_fnv1a"] or
+                            actual["depth_fnv1a"] != expected["depth_fnv1a"]),
+                    }
                     return res
 
             before = snapshot_dirs()
@@ -500,29 +541,38 @@ def main() -> int:
                 results[label] = run_case(kind, label, fault, ref_fault)
                 prune_shared_state(before)
 
+            def probe_ok(res: dict) -> bool:
+                return bool(res.get("probe", {}).get("probe_ok"))
+
             cand_result = results["candidate"]
             test_quality["candidate_run"] = cand_result
-            test_quality["pass_on_candidate"] = bool(cand_result["returncode"] == 0)
+            test_quality["pass_on_candidate"] = bool(
+                cand_result["returncode"] == 0 and probe_ok(cand_result))
 
             ctrl_result = results["baseline_control"]
             test_quality["baseline_control_run"] = ctrl_result
-            test_quality["pass_on_baseline_control"] = bool(ctrl_result["returncode"] == 0)
+            test_quality["pass_on_baseline_control"] = bool(
+                ctrl_result["returncode"] == 0 and probe_ok(ctrl_result))
 
             placebo_result = results["placebo"]
             test_quality["placebo_run"] = placebo_result
-            test_quality["pass_on_placebo"] = bool(placebo_result["returncode"] == 0)
+            test_quality["pass_on_placebo"] = bool(
+                placebo_result["returncode"] == 0 and probe_ok(placebo_result))
 
             reference_result = results["reference_control"]
             test_quality["reference_control_run"] = reference_result
-            test_quality["pass_on_reference"] = bool(reference_result["returncode"] == 0)
+            test_quality["pass_on_reference"] = bool(
+                reference_result["returncode"] == 0 and probe_ok(reference_result))
 
             for label in ("reference_fault_modulate", "reference_fault_wrap", "reference_fault_green"):
                 fres = results[label]
-                failed = bool(fres.get("build_ok") and fres["returncode"] not in (0, None))
+                failed = bool(fres.get("build_ok") and fres["returncode"] not in (0, None) and
+                              probe_ok(fres))
                 test_quality["reference_faults"].append({
                     "name": label,
                     "build_ok": bool(fres.get("build_ok")),
                     "failed_as_expected": failed,
+                    "probe_ok": probe_ok(fres),
                     "returncode": fres["returncode"],
                     "tail": fres["tail"][-400:],
                 })
@@ -531,10 +581,12 @@ def main() -> int:
 
             for name in FAULT_NAMES:
                 fres = results[f"fault_{name}"]
-                caught = bool(fres.get("build_ok") and fres["returncode"] not in (0, None))
+                caught = bool(fres.get("build_ok") and fres["returncode"] not in (0, None) and
+                              probe_ok(fres))
                 test_quality["faults"].append({
                     "name": name, "build_ok": bool(fres.get("build_ok")),
-                    "caught": caught, "returncode": fres["returncode"],
+                    "caught": caught, "probe_ok": probe_ok(fres),
+                    "returncode": fres["returncode"],
                     "tail": fres["tail"][-400:],
                 })
             test_quality["caught"] = sum(1 for f in test_quality["faults"] if f.get("caught"))

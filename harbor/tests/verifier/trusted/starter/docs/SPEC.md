@@ -142,10 +142,20 @@ own trusted copies of `include/raster.h` and `tools/srbench.cpp`.
   source, a hidden **correct reference implementation**, three single-fault
   variants of that hidden reference, and three single-fault baselines.  The
   test process runs as `nobody`; the verifier tree (`/tests`) and `/solution`
-  are root-only while it runs.  The test must pass on the candidate, the
-  correct baseline, the placebo and the hidden correct reference, and fail on
-  at least two of the hidden reference faults and at least two of the baseline
-  faults.  The hidden reference and its faults have no candidate-known source
-  hash, so source-identity checks cannot pass the correct reference while
-  rejecting the faults; the test must compare rendered output or implement
-  the specification.  See the task instruction for the test-quality contract.
+  are root-only while it runs.
+- In every such run the verifier also sets `SOFTRASTER_PROBE` to a JSON file
+  containing a random probe scene `{seed, width, height, triangles}` and
+  `SOFTRASTER_REPORT` to a writable path.  The test must render that scene and
+  write `{"rgba_fnv1a": ..., "depth_fnv1a": ...}` with the observed values.
+  The verifier independently runs the same scene on the same case binary and
+  requires the reported hashes to match, so a test that does not execute the
+  renderer cannot pass.  The probe scene is random per run.
+- The test must pass (exit 0 and matching probe report) on the candidate, the
+  correct baseline, the placebo and the hidden correct reference, and fail
+  (non-zero exit and matching probe report) on at least two of the hidden
+  reference faults and at least two of the baseline faults.  The hidden
+  reference is a different implementation from the packaged solution, so
+  source-identity shortcuts cannot both accept it and reject its faults; the
+  test must compare rendered output or implement the specification.  The
+  random probe makes render execution independently verifiable.  See the task
+  instruction for the test-quality contract.

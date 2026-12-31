@@ -45,20 +45,31 @@ Also add `tests/test_optimized.py`: a Python 3 (standard library only) script
 that runs from the workspace root and exits 0 when the renderer is correct,
 and exits non-zero when the renderer has a semantic fault.  The verifier runs
 it in randomly named, short-lived workspace copies, in random order, with
-shared `/tmp` pruned between runs, against: the candidate, the unmodified
-correct baseline, a behaviour-preserving placebo mutation of the candidate
-source, a hidden correct reference implementation, three single-fault variants
-of that hidden reference, and three single-fault baselines.  It must exit 0 on
-the candidate, the correct baseline, the placebo and the hidden correct
-reference; exit non-zero on at least two of the hidden reference faults and on
-at least two of the baseline faults.  The hidden reference has no
-candidate-known source hash, so source-identity checks cannot pass it while
-rejecting its faults: the test must compare rendered output (or implement the
-specification).  Tests run as `nobody`; the verifier tree (`/tests`) and
-`/solution` are root-only while a test runs, and tests must not reference or
-call `softraster_render_impl` directly.  Use relative paths, do not hard-code
-`/app`, do not rely on the directory name, source hashes or cross-run state,
-and do not import third-party packages.
+shared writable directories pruned between runs, against: the candidate, the
+unmodified correct baseline, a behaviour-preserving placebo mutation of the
+candidate source, a hidden correct reference implementation, three
+single-fault variants of that hidden reference, and three single-fault
+baselines.  It must exit 0 on the candidate, the correct baseline, the
+placebo and the hidden correct reference; exit non-zero on at least two of the
+hidden reference faults and on at least two of the baseline faults.
+
+The verifier also sets `SOFTRASTER_PROBE` (JSON with a random
+`seed`/`width`/`height`/`triangles`) and `SOFTRASTER_REPORT` (output JSON
+path) for every run.  Your test must render that scene and write
+`{"rgba_fnv1a": ..., "depth_fnv1a": ...}` with the observed hashes; the
+verifier independently runs the same scene and requires the report to match,
+so a test that never executes the renderer fails BC-3.  The scene is random
+per run, so hardcoded hashes do not work.
+
+The hidden reference is a different correct implementation, so source-identity
+shortcuts cannot both accept it and reject its faults; the test must compare
+rendered output (or implement the specification), and the random probe
+protocol above makes render execution independently verifiable.  Tests run as
+`nobody`; the verifier tree (`/tests`) and `/solution` are root-only while a
+test runs, and tests must not reference or call `softraster_render_impl`
+directly.  Use relative paths, do not hard-code `/app`, do not rely on the
+directory name, source hashes or cross-run state, and do not import
+third-party packages.
 
 Read `docs/SPEC.md` before changing anything.  The hidden verifier uses
 different seeds, sizes and triangle counts, rebuilds the harness from trusted
