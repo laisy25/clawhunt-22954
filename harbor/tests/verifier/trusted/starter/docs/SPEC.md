@@ -128,5 +128,7 @@ own trusted copies of `include/raster.h` and `tools/srbench.cpp`.
   the depth buffer against the pristine baseline; both must match exactly.
 - Required performance: at least **2.5x** on each hidden scoring scene.
 - The verifier also runs the candidate's `tests/test_optimized.py` against the
-  reference solution and against three single-fault baselines; see the task
-  instruction for the test-quality contract.
+  candidate, the unmodified correct baseline (control) and three single-fault
+  baselines; the test must pass on the candidate and on the correct baseline
+  and fail on at least two faults.  See the task instruction for the
+  test-quality contract.

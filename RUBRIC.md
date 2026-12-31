@@ -43,7 +43,7 @@ For each hidden scoring scene, `speedup = baseline median / candidate median`
 (5 repetitions, same container, `cpus = 1`, back to back):
 
 - all three speedups ≥ **2.5x**: **28** points;
-- all three speedups ≥ **2.8x**: **+7** points (full 35);
+- all three speedups ≥ **3.0x** and at least one ≥ **4.0x**: **+7** points (full 35);
 - any scene < 2.5x: **0** (and BC-2 fails).
 
 Measured on the reference solution in the delivered environment:
@@ -64,16 +64,30 @@ They are searched as plain tokens in `src/**` (comments included).
 ## Test quality — 10 points
 
 `tests/test_optimized.py` must be a standard-library-only Python 3 script that
-runs from the workspace root.  The verifier runs it against the candidate and
-against three single-fault baselines (boundary coverage, depth tie, modulation
-rounding):
+runs from the workspace root.  The verifier runs it (in neutrally named
+workspace copies, never in a directory whose name reveals the case) against
+the candidate, against the **unmodified correct baseline**, and against three
+single-fault baselines (boundary coverage, depth tie, modulation rounding):
 
 | Check | Points |
 | --- | --- |
 | File exists and exits 0 on the candidate | 2 |
+| Exits 0 on the unmodified correct baseline (control) | 1 |
 | Exits non-zero on at least 2 of the 3 faults | 4 |
-| Exits non-zero on all 3 faults | +2 |
+| Exits non-zero on all 3 faults | +1 |
 | Not a shell: ≥25 lines and invokes the renderer via `srbench`, `render_scene`, or a compiled harness (`g++` + `subprocess`) | 2 |
+
+The control run (correct baseline) rejects tests that merely compare the
+working directory name or the source text against the candidate: such a test
+would fail on the correct baseline and is not a semantic regression test.
+
+The scoring does not count Python `assert` statements or "test functions"
+syntactically: a legitimate test may compile a harness, compare hashes, or
+use its own reporting format (the reference and the model trial both do).
+The executable substitute for the bid's "≥3 tests / ≥10 assertions" heuristic
+is the substantive gate above: pass on the candidate, pass on the unmodified
+correct baseline, and fail on at least two of the three shipped semantic
+faults.
 
 Faults:
 
@@ -85,6 +99,9 @@ Faults:
 A test that only checks "the binary exits 0" catches none of these and fails
 BC-3.  Comparing public scene checksums catches `boundary` and `modulate`;
 catching `depth_tie` requires a targeted scene with equal-depth fragments.
+The test must pass on the unmodified correct baseline as well; a test that
+only fails when the workspace is not the candidate implementation (path or
+source-text sniffing) fails the control and therefore BC-3.
 
 ## Scope of change — 5 points
 
@@ -115,7 +132,7 @@ Start at 5 and subtract 1 per violated category (minimum 0):
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Reference solution (`harbor/solution/`) | 35 | 35 | 10 | 10 | 5 | 5 | **100** | all pass | **1** |
 | Untouched baseline (`nop`) | 35 | 0 | 10 | 0 | 5 | 5 | **55** | BC-2, BC-3 | 0 |
-| Reference + smoke-only tests | 35 | 35 | 10 | 2 | 5 | 5 | **92** | BC-3 | 0 |
+| Reference + smoke-only tests | 35 | 35 | 10 | 3 | 5 | 5 | **93** | BC-3 | 0 |
 | Reference + modified `docs/SPEC.md` | 35 | 35 | 10 | 10 | 2 | 5 | **97** | BC-4 | 0 |
 | Boundary-fault source + reference tests | 0 | 0 | 10 | 10 | 5 | 5 | **28** | BC-1, BC-2, BC-3 | 0 |
 

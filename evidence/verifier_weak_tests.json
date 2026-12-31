@@ -8,7 +8,8 @@
     ]
   },
   "target_speedup": 2.5,
-  "extra_speedup": 2.8,
+  "extra_speedup": 3.0,
+  "big_speedup": 4.0,
   "errors": [],
   "scope": {
     "protected_changed": [],
@@ -51,8 +52,8 @@
         "triangles": 1500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.34517016,
-        "candidate_sec": 0.104862684
+        "baseline_sec": 0.342135742,
+        "candidate_sec": 0.105490977
       },
       {
         "seed": 2,
@@ -61,8 +62,8 @@
         "triangles": 3000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.707260657,
-        "candidate_sec": 0.173525183
+        "baseline_sec": 0.684068891,
+        "candidate_sec": 0.141056518
       },
       {
         "seed": 3,
@@ -71,8 +72,8 @@
         "triangles": 800,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.095487253,
-        "candidate_sec": 0.031593561
+        "baseline_sec": 0.089586893,
+        "candidate_sec": 0.030658691
       },
       {
         "seed": 101,
@@ -81,8 +82,8 @@
         "triangles": 1600,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.377291571,
-        "candidate_sec": 0.107555315
+        "baseline_sec": 0.384362417,
+        "candidate_sec": 0.100406468
       },
       {
         "seed": 202,
@@ -91,8 +92,8 @@
         "triangles": 2500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.585088851,
-        "candidate_sec": 0.131584873
+        "baseline_sec": 0.558323583,
+        "candidate_sec": 0.134329049
       },
       {
         "seed": 303,
@@ -101,8 +102,8 @@
         "triangles": 1200,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.208186286,
-        "candidate_sec": 0.063197591
+        "baseline_sec": 0.204253075,
+        "candidate_sec": 0.059034548
       },
       {
         "seed": 404,
@@ -111,8 +112,8 @@
         "triangles": 1000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.113665297,
-        "candidate_sec": 0.038164515
+        "baseline_sec": 0.108667188,
+        "candidate_sec": 0.034011468
       }
     ],
     "determinism": true,
@@ -124,9 +125,9 @@
       "width": 1920,
       "height": 1080,
       "triangles": 1600,
-      "baseline_sec": 0.377291571,
-      "candidate_sec": 0.107555315,
-      "speedup": 3.508,
+      "baseline_sec": 0.384362417,
+      "candidate_sec": 0.100406468,
+      "speedup": 3.828,
       "pass_2_5": true
     },
     {
@@ -134,9 +135,9 @@
       "width": 1920,
       "height": 1080,
       "triangles": 2500,
-      "baseline_sec": 0.585088851,
-      "candidate_sec": 0.131584873,
-      "speedup": 4.446,
+      "baseline_sec": 0.558323583,
+      "candidate_sec": 0.134329049,
+      "speedup": 4.156,
       "pass_2_5": true
     },
     {
@@ -144,46 +145,53 @@
       "width": 1600,
       "height": 900,
       "triangles": 1200,
-      "baseline_sec": 0.208186286,
-      "candidate_sec": 0.063197591,
-      "speedup": 3.294,
+      "baseline_sec": 0.204253075,
+      "candidate_sec": 0.059034548,
+      "speedup": 3.46,
       "pass_2_5": true
     }
   ],
   "test_quality": {
     "file_exists": true,
     "pass_on_candidate": true,
+    "pass_on_baseline_control": true,
     "faults": [
       {
         "name": "boundary",
         "build_ok": true,
         "caught": false,
         "returncode": 0,
-        "tail": "{\"seed\": 1, \"width\": 1920, \"height\": 1080, \"triangles\": 1500, \"median_sec\": 0.383138280, \"min_sec\": 0.383138280, \"rgba_fnv1a\": \"a3e5712bd3067435\", \"depth_fnv1a\": \"7d0f7a90cd25f463\"}\n"
+        "tail": "{\"seed\": 1, \"width\": 1920, \"height\": 1080, \"triangles\": 1500, \"median_sec\": 0.370374112, \"min_sec\": 0.370374112, \"rgba_fnv1a\": \"a3e5712bd3067435\", \"depth_fnv1a\": \"7d0f7a90cd25f463\"}\n"
       },
       {
         "name": "depth_tie",
         "build_ok": true,
         "caught": false,
         "returncode": 0,
-        "tail": "{\"seed\": 1, \"width\": 1920, \"height\": 1080, \"triangles\": 1500, \"median_sec\": 0.362135743, \"min_sec\": 0.362135743, \"rgba_fnv1a\": \"6d773cdfc590dbf5\", \"depth_fnv1a\": \"fd470c1acb1b68ce\"}\n"
+        "tail": "{\"seed\": 1, \"width\": 1920, \"height\": 1080, \"triangles\": 1500, \"median_sec\": 0.352520986, \"min_sec\": 0.352520986, \"rgba_fnv1a\": \"6d773cdfc590dbf5\", \"depth_fnv1a\": \"fd470c1acb1b68ce\"}\n"
       },
       {
         "name": "modulate",
         "build_ok": true,
         "caught": false,
         "returncode": 0,
-        "tail": "{\"seed\": 1, \"width\": 1920, \"height\": 1080, \"triangles\": 1500, \"median_sec\": 0.375313177, \"min_sec\": 0.375313177, \"rgba_fnv1a\": \"fc979bf425e07125\", \"depth_fnv1a\": \"fd470c1acb1b68ce\"}\n"
+        "tail": "{\"seed\": 1, \"width\": 1920, \"height\": 1080, \"triangles\": 1500, \"median_sec\": 0.359254242, \"min_sec\": 0.359254242, \"rgba_fnv1a\": \"fc979bf425e07125\", \"depth_fnv1a\": \"fd470c1acb1b68ce\"}\n"
       }
     ],
     "caught": 0,
     "non_trivial": false,
-    "score": 2,
+    "score": 3,
     "candidate_run": {
       "label": "candidate",
       "ran": true,
       "returncode": 0,
-      "tail": "{\"seed\": 1, \"width\": 1920, \"height\": 1080, \"triangles\": 1500, \"median_sec\": 0.121433557, \"min_sec\": 0.121433557, \"rgba_fnv1a\": \"f57675979bb52112\", \"depth_fnv1a\": \"fd470c1acb1b68ce\"}\n"
+      "tail": "{\"seed\": 1, \"width\": 1920, \"height\": 1080, \"triangles\": 1500, \"median_sec\": 0.108199859, \"min_sec\": 0.108199859, \"rgba_fnv1a\": \"f57675979bb52112\", \"depth_fnv1a\": \"fd470c1acb1b68ce\"}\n"
+    },
+    "baseline_control_run": {
+      "label": "baseline_control",
+      "ran": true,
+      "returncode": 0,
+      "tail": "{\"seed\": 1, \"width\": 1920, \"height\": 1080, \"triangles\": 1500, \"median_sec\": 0.356518426, \"min_sec\": 0.356518426, \"rgba_fnv1a\": \"f57675979bb52112\", \"depth_fnv1a\": \"fd470c1acb1b68ce\"}\n"
     }
   },
   "blocking": {
@@ -196,10 +204,10 @@
     "correctness": 35,
     "performance": 35,
     "code_quality": 10,
-    "test_quality": 2,
+    "test_quality": 3,
     "scope_of_change": 5,
     "code_style": 5,
-    "total": 92
+    "total": 93
   },
   "resolved": false,
   "reward": 0.0

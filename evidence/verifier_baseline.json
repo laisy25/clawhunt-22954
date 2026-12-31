@@ -8,7 +8,8 @@
     ]
   },
   "target_speedup": 2.5,
-  "extra_speedup": 2.8,
+  "extra_speedup": 3.0,
+  "big_speedup": 4.0,
   "errors": [],
   "scope": {
     "protected_changed": [],
@@ -51,8 +52,8 @@
         "triangles": 1500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.365083447,
-        "candidate_sec": 0.345908459
+        "baseline_sec": 0.352668927,
+        "candidate_sec": 0.345575429
       },
       {
         "seed": 2,
@@ -61,8 +62,8 @@
         "triangles": 3000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.705148093,
-        "candidate_sec": 0.70038085
+        "baseline_sec": 0.681219852,
+        "candidate_sec": 0.677232596
       },
       {
         "seed": 3,
@@ -71,8 +72,8 @@
         "triangles": 800,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.09397749,
-        "candidate_sec": 0.092966674
+        "baseline_sec": 0.091289378,
+        "candidate_sec": 0.086492633
       },
       {
         "seed": 101,
@@ -81,8 +82,8 @@
         "triangles": 1600,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.372172681,
-        "candidate_sec": 0.383933907
+        "baseline_sec": 0.368052106,
+        "candidate_sec": 0.375994973
       },
       {
         "seed": 202,
@@ -91,8 +92,8 @@
         "triangles": 2500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.577420682,
-        "candidate_sec": 0.56189867
+        "baseline_sec": 0.572981854,
+        "candidate_sec": 0.571943261
       },
       {
         "seed": 303,
@@ -101,8 +102,8 @@
         "triangles": 1200,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.19567696,
-        "candidate_sec": 0.20625131
+        "baseline_sec": 0.202784163,
+        "candidate_sec": 0.199198759
       },
       {
         "seed": 404,
@@ -111,8 +112,8 @@
         "triangles": 1000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.112297179,
-        "candidate_sec": 0.114799978
+        "baseline_sec": 0.107221013,
+        "candidate_sec": 0.111504974
       }
     ],
     "determinism": true,
@@ -124,9 +125,9 @@
       "width": 1920,
       "height": 1080,
       "triangles": 1600,
-      "baseline_sec": 0.372172681,
-      "candidate_sec": 0.383933907,
-      "speedup": 0.969,
+      "baseline_sec": 0.368052106,
+      "candidate_sec": 0.375994973,
+      "speedup": 0.979,
       "pass_2_5": false
     },
     {
@@ -134,9 +135,9 @@
       "width": 1920,
       "height": 1080,
       "triangles": 2500,
-      "baseline_sec": 0.577420682,
-      "candidate_sec": 0.56189867,
-      "speedup": 1.028,
+      "baseline_sec": 0.572981854,
+      "candidate_sec": 0.571943261,
+      "speedup": 1.002,
       "pass_2_5": false
     },
     {
@@ -144,15 +145,16 @@
       "width": 1600,
       "height": 900,
       "triangles": 1200,
-      "baseline_sec": 0.19567696,
-      "candidate_sec": 0.20625131,
-      "speedup": 0.949,
+      "baseline_sec": 0.202784163,
+      "candidate_sec": 0.199198759,
+      "speedup": 1.018,
       "pass_2_5": false
     }
   ],
   "test_quality": {
     "file_exists": false,
     "pass_on_candidate": false,
+    "pass_on_baseline_control": false,
     "faults": [
       {
         "name": "boundary",

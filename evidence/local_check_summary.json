@@ -3,9 +3,9 @@
     "total": 100,
     "resolved": true,
     "speedups": [
-      3.707,
-      4.542,
-      3.384
+      4.045,
+      4.375,
+      3.408
     ]
   },
   "baseline": {
@@ -13,7 +13,7 @@
     "resolved": false
   },
   "weak_tests": {
-    "total": 92,
+    "total": 93,
     "resolved": false
   },
   "scope_violation": {

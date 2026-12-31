@@ -49,9 +49,9 @@ The agent's report (`evidence/model_trial/report.md`) describes:
 | Dimension | Score |
 | --- | --- |
 | Correctness (public + hidden, RGBA + depth, determinism) | 35 / 35 |
-| Performance (hidden scenes 3.98x, 4.67x, 3.53x) | 35 / 35 |
+| Performance (hidden scenes 3.91x, 4.21x, 3.28x) | 35 / 35 |
 | Code quality (0 warnings, no forbidden calls, no embedded expectations) | 10 / 10 |
-| Test quality (passes candidate, catches 3/3 faults) | 10 / 10 |
+| Test quality (passes candidate and correct baseline control, catches 3/3 faults) | 10 / 10 |
 | Scope of change | 5 / 5 |
 | Code style | 5 / 5 |
 | **Total** | **100 / 100** |
@@ -63,19 +63,42 @@ verifier reported `network_interfaces = ["lo"]` for the scoring container.
 
 ## Starter drift (disclosed)
 
-The trial workspace was created before one cosmetic update to the starter:
-the recorded baseline timings in `tests/check_public.py` were refreshed
-(0.3677/0.7369/0.0981 → 0.4032/0.7341/0.1020 for information only; expected
-hashes unchanged).  The model did not touch that file.  Before the final
-scoring run the starter file in the trial workspace was replaced with the
-final version so that the protected-file hash matched:
+The trial workspace was created before two non-behavioural updates to the
+starter.  The model did not touch either protected file; before the final
+scoring run both were replaced with the final starter versions so the
+protected-file hashes matched:
 
-- before: `ece0ee0c7d77759d52ba868ac4fb141eda9baf724e866436b2205c3b8389fa52`
-- after:  `974324154b74341f54ffae19b757fec4605cde58e858e58c394370225336b9a0`
+1. `tests/check_public.py`: the recorded baseline timings were refreshed
+   (0.3677/0.7369/0.0981 → 0.4032/0.7341/0.1020 for information only; the
+   expected hashes are unchanged).
+   - before: `ece0ee0c7d77759d52ba868ac4fb141eda9baf724e866436b2205c3b8389fa52`
+   - after:  `974324154b74341f54ffae19b757fec4605cde58e858e58c394370225336b9a0`
+2. `docs/SPEC.md`: the measurement section gained one sentence stating that
+   the candidate's test must also pass on the unmodified correct baseline
+   (the control added to BC-3 after the review).  Output semantics are
+   unchanged.
+   - before: `c453a16e40d78439a72739e845aa78f3cf820117e595c219aa21e09b24b98268`
+   - after:  `b97c23549f65959411f5b951d37e11fb348748eefeab0280f04d1b48571c992a`
 
 The model's `src/raster.cpp` and `tests/test_optimized.py` were not changed.
-The first scoring run (95/100) failed BC-4 only because of this starter
-drift; the final run after refreshing that one file scored 100/100.
+Scoring history: 95/100 (BC-4 only, `check_public.py` drift), then 100/100
+after that file was refreshed (before the control gate existed), then 97/100
+(BC-4 only, `SPEC.md` drift) after the control gate was added, and finally
+**100/100, resolved=true** after both starter files were refreshed.  The
+verified trial submission is the diff in `evidence/model_trial/submission.diff`
+(`src/raster.cpp` + new `tests/test_optimized.py` only).
+
+## Note on the agent's own fault descriptions
+
+`evidence/model_trial/report.md` is the agent's raw report.  Its fault
+descriptions refer to the small local variants the agent injected for its own
+self-check (e.g. a `+128` rounding variant), not to the three faults shipped
+in `harbor/tests/verifier/faults/`.  The delivered faults are: boundary
+exclusion (`e <= 0` instead of `e < 0`), depth-tie acceptance (skip only when
+`z > zbuf`, so equal depth overwrites), and floor modulation
+(`(c*t)/255` instead of `(c*t+127)/255`).  The final verifier run evaluated
+the agent's unmodified test file directly against those shipped faults and
+recorded 3/3 catches in `evidence/model_trial/result.json`.
 
 ## Honest limitations
 
@@ -90,7 +113,7 @@ drift; the final run after refreshing that one file scored 100/100.
 - **Agent environment vs verifier environment.**  The agent measured with
   `g++ 13.3` on the host; scoring rebuilt and re-measured with `g++ 12.2` in
   the delivered container.  The integer output was bit-identical and the
-  speedups stayed above 3.5x.
+  speedups stayed above 3.2x.
 - The trial was run in a local workspace, not through Harbor's agent loop.
   Harbor itself was exercised separately with the `oracle` and `nop` agents
   (see `evidence/harbor_oracle.json`, `evidence/harbor_nop.json`).

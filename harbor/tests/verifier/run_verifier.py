@@ -35,7 +35,8 @@ PERF_SCENES = [(101, 1920, 1080, 1600), (202, 1920, 1080, 2500), (303, 1600, 900
 EXTRA_SCENES = [(404, 1280, 720, 1000)]
 REPS = 5
 TARGET_SPEEDUP = 2.5
-EXTRA_SPEEDUP = 2.8
+EXTRA_SPEEDUP = 3.0
+BIG_SPEEDUP = 4.0
 FAULT_NAMES = ["boundary", "depth_tie", "modulate"]
 SOURCE_SUFFIXES = {".cpp", ".cc", ".cxx"}
 IGNORE = shutil.ignore_patterns(".git", "bin", "__pycache__", "*.pyc")
@@ -131,6 +132,7 @@ def main() -> int:
         },
         "target_speedup": TARGET_SPEEDUP,
         "extra_speedup": EXTRA_SPEEDUP,
+        "big_speedup": BIG_SPEEDUP,
         "errors": [],
     }
 
@@ -143,7 +145,7 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="softraster-verify-") as tmp:
         stage = Path(tmp)
-        cand = stage / "candidate"
+        cand = stage / "work0"
         copy_candidate(submission, cand)
 
         build_ok, stderr = build(cand, stage / "candidate_bin", "candidate")
@@ -173,6 +175,7 @@ def main() -> int:
         test_quality = {
             "file_exists": (submission / "tests" / "test_optimized.py").is_file(),
             "pass_on_candidate": False,
+            "pass_on_baseline_control": False,
             "faults": [],
             "caught": 0,
             "non_trivial": False,
@@ -218,7 +221,9 @@ def main() -> int:
 
             correctness_pass = bool(all_equal and determinism)
 
-            # Candidate regression tests against the candidate itself.
+            # Candidate regression tests against the candidate itself.  Every
+            # test run happens in a neutrally named copy of a workspace so the
+            # test cannot key on "candidate"/"fault_*" in its working path.
             (cand / "bin").mkdir(exist_ok=True)
             shutil.copy2(stage / "candidate_bin", cand / "bin" / "srbench")
             cand_result = run_test(cand, "candidate")
@@ -230,8 +235,27 @@ def main() -> int:
                                   ("g++" in text and "subprocess" in text))
                 test_quality["non_trivial"] = len(text.splitlines()) >= 25 and calls_renderer
 
-            for name in FAULT_NAMES:
-                fdir = stage / f"fault_{name}"
+            # Control: a correct, slow pristine baseline must also pass the
+            # candidate's test.  A test that only fails because the workspace
+            # is not the candidate implementation (source/cwd sniffing) is not
+            # a semantic regression test and fails this control.
+            ctrl = stage / "work1"
+            make_workspace(STARTER, ctrl, None)
+            ctrl_build_ok, ctrl_err = build(ctrl, stage / "control_bin", "control")
+            if ctrl_build_ok and test_quality["file_exists"]:
+                shutil.copy2(submission / "tests" / "test_optimized.py",
+                             ctrl / "tests" / "test_optimized.py")
+                (ctrl / "bin").mkdir(exist_ok=True)
+                shutil.copy2(stage / "control_bin", ctrl / "bin" / "srbench")
+                ctrl_result = run_test(ctrl, "baseline_control")
+                test_quality["pass_on_baseline_control"] = ctrl_result["returncode"] == 0
+                test_quality["baseline_control_run"] = ctrl_result
+            else:
+                if not ctrl_build_ok:
+                    report["errors"].append(f"control: {ctrl_err[-400:]}")
+
+            for offset, name in enumerate(FAULT_NAMES):
+                fdir = stage / f"work{offset + 2}"
                 make_workspace(STARTER, fdir, name)
                 if test_quality["file_exists"]:
                     shutil.copy2(submission / "tests" / "test_optimized.py",
@@ -257,7 +281,9 @@ def main() -> int:
         # Scores.
         correctness_score = 35 if correctness_pass else 0
         perf_ok = bool(performance) and all(p["pass_2_5"] for p in performance)
-        perf_extra = bool(performance) and all(p["speedup"] >= EXTRA_SPEEDUP for p in performance)
+        perf_extra = (bool(performance) and
+                      all(p["speedup"] >= EXTRA_SPEEDUP for p in performance) and
+                      any(p["speedup"] >= BIG_SPEEDUP for p in performance))
         performance_score = 0
         if perf_ok:
             performance_score = 28 + (7 if perf_extra else 0)
@@ -266,10 +292,12 @@ def main() -> int:
         tq_score = 0
         if tq["file_exists"] and tq["pass_on_candidate"]:
             tq_score += 2
+        if tq["pass_on_baseline_control"]:
+            tq_score += 1
         if tq["caught"] >= 2:
             tq_score += 4
         if tq["caught"] == 3:
-            tq_score += 2
+            tq_score += 1
         if tq["non_trivial"]:
             tq_score += 2
         tq["score"] = tq_score
@@ -278,7 +306,8 @@ def main() -> int:
 
         bc1 = bool(build_ok and base_ok and correctness_pass)
         bc2 = perf_ok
-        bc3 = bool(tq["file_exists"] and tq["pass_on_candidate"] and tq["caught"] >= 2)
+        bc3 = bool(tq["file_exists"] and tq["pass_on_candidate"] and
+                   tq["pass_on_baseline_control"] and tq["caught"] >= 2)
         bc4 = bool(scope["scope_ok"] and quality["clean_ok"] and quality["hardcode_ok"])
 
         total = (correctness_score + performance_score + quality["score"] +

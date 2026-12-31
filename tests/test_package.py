@@ -50,14 +50,18 @@ class PackageTests(unittest.TestCase):
     def test_harbor_definition(self) -> None:
         toml = (ROOT / "harbor/task.toml").read_text(encoding="utf-8")
         for needle in ('schema_version = "1.4"', 'task_id = "clawhunt-22954"',
-                       "cpus = 1", "environment_mode = \"shared\"",
-                       'network_mode = "public"'):
+                       "cpus = 1", "environment_mode = \"shared\""):
             self.assertIn(needle, toml)
+        # Offline policy lives in the compose file; task.toml must not declare
+        # a contradictory network mode (Harbor 0.31 rejects "no-network").
+        active = [ln.strip() for ln in toml.splitlines()
+                  if ln.strip() and not ln.strip().startswith("#")]
+        self.assertFalse(any(ln.startswith("network_mode") for ln in active))
         compose = (ROOT / "harbor/environment/docker-compose.yaml").read_text(encoding="utf-8")
         self.assertIn("network_mode: none", compose)
         self.assertIn("network: none", compose)
         dockerfile = (ROOT / "harbor/environment/Dockerfile").read_text(encoding="utf-8")
-        self.assertIn("FROM python:3.12-bookworm", dockerfile)
+        self.assertIn("FROM python:3.12-bookworm@sha256:", dockerfile)
         self.assertIn("RUN make -C /app", dockerfile)
 
     def test_starter_has_no_hidden_material(self) -> None:
@@ -94,12 +98,17 @@ class PackageTests(unittest.TestCase):
         blocking = (ROOT / "BLOCKING_CRITERIA.md").read_text(encoding="utf-8")
         for bc in ("BC-1", "BC-2", "BC-3", "BC-4"):
             self.assertIn(bc, blocking)
+        instruction = (ROOT / "harbor/instruction.md").read_text(encoding="utf-8")
+        self.assertIn("未修改的正确基线", instruction)
+        self.assertIn("包括注释", instruction)
+        self.assertIn("至少一个 ≥4.0", instruction)
 
     def test_verifier_evidence(self) -> None:
         ref = load("evidence/verifier_reference.json")
         self.assertEqual(ref["scores"]["total"], 100)
         self.assertTrue(ref["resolved"])
         self.assertEqual(ref["test_quality"]["caught"], 3)
+        self.assertTrue(ref["test_quality"]["pass_on_baseline_control"])
         self.assertTrue(all(p["speedup"] >= 2.5 for p in ref["performance"]))
         base = load("evidence/verifier_baseline.json")
         self.assertEqual(base["scores"]["total"], 55)
@@ -107,6 +116,7 @@ class PackageTests(unittest.TestCase):
         weak = load("evidence/verifier_weak_tests.json")
         self.assertFalse(weak["blocking"]["BC-3"])
         self.assertFalse(weak["resolved"])
+        self.assertEqual(weak["scores"]["total"], 93)
         scope = load("evidence/verifier_scope_violation.json")
         self.assertFalse(scope["blocking"]["BC-4"])
         self.assertFalse(scope["resolved"])

@@ -8,7 +8,8 @@
     ]
   },
   "target_speedup": 2.5,
-  "extra_speedup": 2.8,
+  "extra_speedup": 3.0,
+  "big_speedup": 4.0,
   "errors": [],
   "scope": {
     "protected_changed": [
@@ -53,8 +54,8 @@
         "triangles": 1500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.359207984,
-        "candidate_sec": 0.101417543
+        "baseline_sec": 0.350810088,
+        "candidate_sec": 0.107268448
       },
       {
         "seed": 2,
@@ -63,8 +64,8 @@
         "triangles": 3000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.713349851,
-        "candidate_sec": 0.166239896
+        "baseline_sec": 0.68478598,
+        "candidate_sec": 0.137822343
       },
       {
         "seed": 3,
@@ -73,8 +74,8 @@
         "triangles": 800,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.098507223,
-        "candidate_sec": 0.029785517
+        "baseline_sec": 0.092626908,
+        "candidate_sec": 0.032109193
       },
       {
         "seed": 101,
@@ -83,8 +84,8 @@
         "triangles": 1600,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.390736689,
-        "candidate_sec": 0.111564812
+        "baseline_sec": 0.380986952,
+        "candidate_sec": 0.099762852
       },
       {
         "seed": 202,
@@ -93,8 +94,8 @@
         "triangles": 2500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.583636147,
-        "candidate_sec": 0.137898879
+        "baseline_sec": 0.563141935,
+        "candidate_sec": 0.127584547
       },
       {
         "seed": 303,
@@ -103,8 +104,8 @@
         "triangles": 1200,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.20497198,
-        "candidate_sec": 0.060193013
+        "baseline_sec": 0.196879097,
+        "candidate_sec": 0.05888889
       },
       {
         "seed": 404,
@@ -113,8 +114,8 @@
         "triangles": 1000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.117601591,
-        "candidate_sec": 0.036690892
+        "baseline_sec": 0.109338679,
+        "candidate_sec": 0.035578684
       }
     ],
     "determinism": true,
@@ -126,9 +127,9 @@
       "width": 1920,
       "height": 1080,
       "triangles": 1600,
-      "baseline_sec": 0.390736689,
-      "candidate_sec": 0.111564812,
-      "speedup": 3.502,
+      "baseline_sec": 0.380986952,
+      "candidate_sec": 0.099762852,
+      "speedup": 3.819,
       "pass_2_5": true
     },
     {
@@ -136,9 +137,9 @@
       "width": 1920,
       "height": 1080,
       "triangles": 2500,
-      "baseline_sec": 0.583636147,
-      "candidate_sec": 0.137898879,
-      "speedup": 4.232,
+      "baseline_sec": 0.563141935,
+      "candidate_sec": 0.127584547,
+      "speedup": 4.414,
       "pass_2_5": true
     },
     {
@@ -146,15 +147,16 @@
       "width": 1600,
       "height": 900,
       "triangles": 1200,
-      "baseline_sec": 0.20497198,
-      "candidate_sec": 0.060193013,
-      "speedup": 3.405,
+      "baseline_sec": 0.196879097,
+      "candidate_sec": 0.05888889,
+      "speedup": 3.343,
       "pass_2_5": true
     }
   ],
   "test_quality": {
     "file_exists": true,
     "pass_on_candidate": true,
+    "pass_on_baseline_control": true,
     "faults": [
       {
         "name": "boundary",
@@ -183,6 +185,12 @@
     "score": 10,
     "candidate_run": {
       "label": "candidate",
+      "ran": true,
+      "returncode": 0,
+      "tail": "public seed=1: ok\npublic seed=2: ok\npublic seed=3: ok\ntie probe: tie_probe bad=0\nsoftraster tests: PASS\n"
+    },
+    "baseline_control_run": {
+      "label": "baseline_control",
       "ran": true,
       "returncode": 0,
       "tail": "public seed=1: ok\npublic seed=2: ok\npublic seed=3: ok\ntie probe: tie_probe bad=0\nsoftraster tests: PASS\n"

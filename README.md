@@ -42,8 +42,8 @@ division (Granlund–Montgomery) and a modulation lookup table.  It measures
 | Customer criterion | Deliverable | Executable evidence |
 | --- | --- | --- |
 | 1. A complete task: task, environment, reference solution, Rubric, Blocking Criteria | `harbor/task.toml`, `harbor/instruction.md`, `harbor/environment/` (Dockerfile, offline compose, starter + `docs/SPEC.md` + public tests), `harbor/solution/` (reference + `solve.sh` + reference tests), `RUBRIC.md`, `BLOCKING_CRITERIA.md` | `harbor run -p harbor -a oracle` → **reward 1.0** (67 s); `-a nop` → **0.0** (62 s); reference verifier **100/100**, nop **55/100** (`evidence/harbor_oracle.json`, `evidence/harbor_nop.json`, `evidence/verifier_reference.json`, `evidence/verifier_baseline.json`) |
-| 2. Rubric accurate and executable, covering code quality, test quality, scope of change and code style | 100 points: correctness 35 / performance 35 / code quality 10 / test quality 10 / scope 5 / style 5; every point mapped to a verifier function and threshold | `harbor/tests/verifier/{run_verifier,scope_check,quality_check,style_check}.py`; calibration: weak tests 92 (BC-3 fail), modified `docs/SPEC.md` 97 (BC-4 fail), boundary fault 28 (BC-1/2/3 fail) — `evidence/verifier_*.json` |
-| 3. At least one strong-model trial result (output + score) | `MODEL_TRIAL.md`, `evidence/model_trial/{prompt.md,report.md,submission.diff,result.json}` | DeepSeek V4.1 Flash (`deepseek-v4.1-flash-agent`) solved the task in an isolated copy with no reference/hidden material: verifier **100/100, resolved=true**, speedups 3.98x / 4.67x / 3.53x, 3/3 faults caught |
+| 2. Rubric accurate and executable, covering code quality, test quality, scope of change and code style | 100 points: correctness 35 / performance 35 / code quality 10 / test quality 10 / scope 5 / style 5; every point mapped to a verifier function and threshold | `harbor/tests/verifier/{run_verifier,scope_check,quality_check,style_check}.py`; calibration: weak tests 93 (BC-3 fail), modified `docs/SPEC.md` 97 (BC-4 fail), boundary fault 28 (BC-1/2/3 fail) — `evidence/verifier_*.json` |
+| 3. At least one strong-model trial result (output + score) | `MODEL_TRIAL.md`, `evidence/model_trial/{prompt.md,report.md,submission.diff,result.json}` | DeepSeek V4.1 Flash (`deepseek-v4.1-flash-agent`) solved the task in an isolated copy with no reference/hidden material: verifier **100/100, resolved=true**, speedups 3.91x / 4.21x / 3.28x, 3/3 faults caught |
 | 4. Sources and licensing | `SOURCES_AND_LICENSES.md`, `LICENSE`, `LICENSE-DOCS.md`, `identify.py` | All-original code/text/scenes; MIT + CC BY 4.0 + CC0; no third-party assets or real data; `evidence/identify_check.txt` |
 
 ## Verified results
@@ -52,14 +52,18 @@ division (Granlund–Montgomery) and a modulation lookup table.  It measures
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Reference solution | 35 | 35 (3.8x, 4.8x, 3.4x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | pass | **1** |
 | Untouched baseline (`nop`) | 35 | 0 (≈1.0x) | 10 | 0 (no test file) | 5 | 5 | **55** | BC-2, BC-3 | 0 |
-| Reference + smoke-only tests | 35 | 35 | 10 | 2 (0/3 faults) | 5 | 5 | **92** | BC-3 | 0 |
+| Reference + smoke-only tests | 35 | 35 | 10 | 3 (0/3 faults) | 5 | 5 | **93** | BC-3 | 0 |
 | Reference + modified SPEC | 35 | 35 | 10 | 10 | 2 | 5 | **97** | BC-4 | 0 |
 | Boundary-fault source | 0 | 0 | 10 | 10 | 5 | 5 | **28** | BC-1, BC-2, BC-3 | 0 |
-| DeepSeek V4.1 Flash trial | 35 | 35 (3.98x, 4.67x, 3.53x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | all pass | **1** |
+| DeepSeek V4.1 Flash trial | 35 | 35 (3.91x, 4.21x, 3.28x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | all pass | **1** |
 
-- Harbor 0.31.0 + rootless Docker 29.1.3, `python:3.12-bookworm` (g++ 12.2,
-  Python 3.12), `cpus = 1`, verification container network interfaces:
-  `["lo"]` (offline).
+- Harbor 0.31.0 + rootless Docker 29.1.3, pinned
+  `python:3.12-bookworm@sha256:1881c05f…` (g++ 12.2, Python 3.12), `cpus = 1`,
+  verification container network interfaces: `["lo"]` (offline).  Offline
+  policy is enforced by `environment/docker-compose.yaml`
+  (`network_mode: none`, `build.network: none`); `task.toml` deliberately has
+  no `network_mode` field because Harbor 0.31's Docker provider rejects
+  `no-network` and a `public` declaration would contradict the compose file.
 - Hidden scoring scenes: `(101, 1920x1080, 1600 tris)`,
   `(202, 1920x1080, 2500)`, `(303, 1600x900, 1200)`; extra correctness scene
   `(404, 1280x720, 1000)`.  Public scenes: seeds 1–3.
@@ -125,7 +129,7 @@ run standalone from any Python 3 environment with g++.
   coverage" is a batch-level requirement.
 - **Reward semantics.**  Reward is 1.0 only when all four Blocking Criteria
   pass; the numeric score (0–100) is reported for diagnostics and partial
-  credit.  A candidate may score 92–97 and still receive reward 0 (test-quality
+  credit.  A candidate may score 93–97 and still receive reward 0 (test-quality
   or scope gate).
 - **Determinism.**  All rendering arithmetic is integer; timings are measured
   as ratios in the same container to remove machine-speed dependence.
