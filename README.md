@@ -49,7 +49,7 @@ reference evidence shows 3.59x / 3.80x / 3.35x).
 | --- | --- | --- |
 | 1. A complete task: task, environment, reference solution, Rubric, Blocking Criteria | `harbor/task.toml`, `harbor/instruction.md`, `harbor/environment/` (Dockerfile, offline compose, starter + `docs/SPEC.md` + public tests), `harbor/solution/` (reference + `solve.sh` + reference tests), `RUBRIC.md`, `BLOCKING_CRITERIA.md` | `harbor run -p harbor -a oracle` → **reward 1.0** (87 s); `-a nop` → **0.0** (100 s); reference verifier **100/100**, nop **55/100** (`evidence/harbor_oracle.json`, `evidence/harbor_nop.json`, `evidence/verifier_reference.json`, `evidence/verifier_baseline.json`) |
 | 2. Rubric accurate and executable, covering code quality, test quality, scope of change and code style | 100 points: correctness 35 / performance 35 / code quality 10 / test quality 10 / scope 5 / style 5; every point mapped to a verifier function and threshold | `harbor/tests/verifier/{run_verifier,scope_check,quality_check,style_check}.py`; calibration: weak tests 90 (BC-3 fail), modified `docs/SPEC.md` 97 (BC-4 fail), boundary fault 30 (BC-1/BC-2 fail) — `evidence/verifier_*.json` |
-| 3. At least one strong-model trial result (output + score) | `MODEL_TRIAL.md`, `evidence/model_trial/{prompt.md,report.md,submission.diff,result.json}` | DeepSeek V4.1 Flash (`deepseek-v4.1-flash-agent`) solved the task in an isolated copy with no reference/hidden material: verifier **100/100, resolved=true**, speedups 3.77x / 4.27x / 3.59x, 3/3 probe reports and ≥2/3 visible faults in each class, all test-quality controls passed |
+| 3. At least one strong-model trial result (output + score) | `MODEL_TRIAL.md`, `evidence/model_trial/{prompt.md,report.md,submission.diff,result.json}` | DeepSeek V4.1 Flash (`deepseek-v4.1-flash-agent`) solved the task in an isolated copy with no reference/hidden material: verifier **100/100, resolved=true**, speedups 3.76x / 4.51x / 3.55x, 3/3 probe reports and ≥2/3 visible faults in each class, all test-quality controls passed |
 | 4. Sources and licensing | `SOURCES_AND_LICENSES.md`, `LICENSE`, `LICENSE-DOCS.md`, `identify.py` | All-original code/text/scenes; MIT + CC BY 4.0 + CC0; no third-party assets or real data; `evidence/identify_check.txt` |
 
 ## Verified results
@@ -69,7 +69,7 @@ reference evidence shows 3.59x / 3.80x / 3.35x).
 | Read `/tests` + classify hidden reference/faults cheat | 35 | 35 | 10 | 0 | 5 | 5 | 90 | BC-3 | 0 |
 | Fake probe report with no rendering | 35 | 35 | 10 | 0 | 5 | 5 | 90 | BC-3 | 0 |
 | Probe correct but exit classified by source size | 35 | 35 | 10 | 2 | 5 | 5 | 94 | BC-3 | 0 |
-| DeepSeek V4.1 Flash trial | 35 | 35 (3.77x, 4.27x, 3.59x) | 10 | 10 (3/3 probe; ≥2/3 visible) | 5 | 5 | **100** | all pass | **1** |
+| DeepSeek V4.1 Flash trial | 35 | 35 (3.76x, 4.51x, 3.55x) | 10 | 10 (3/3 probe; ≥2/3 visible) | 5 | 5 | **100** | all pass | **1** |
 
 - Harbor 0.31.0 + rootless Docker 29.1.3, pinned
   `python:3.12-bookworm@sha256:1881c05f…` (g++ 12.2, Python 3.12), `cpus = 1`,
