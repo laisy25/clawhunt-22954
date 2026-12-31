@@ -35,13 +35,14 @@ compiled fragment shader.  The candidate must:
 The reference solution combines exact scanline spans, incremental edge
 functions, an un-normalised numerator depth test, exact round-up reciprocal
 division (Granlund–Montgomery) and a modulation lookup table.  It measures
-3.4x–4.8x on the three hidden scoring scenes.
+3.1x–4.6x on the three hidden scoring scenes across recorded runs (the delivered
+reference evidence shows 4.05x / 4.38x / 3.41x).
 
 ## Acceptance mapping
 
 | Customer criterion | Deliverable | Executable evidence |
 | --- | --- | --- |
-| 1. A complete task: task, environment, reference solution, Rubric, Blocking Criteria | `harbor/task.toml`, `harbor/instruction.md`, `harbor/environment/` (Dockerfile, offline compose, starter + `docs/SPEC.md` + public tests), `harbor/solution/` (reference + `solve.sh` + reference tests), `RUBRIC.md`, `BLOCKING_CRITERIA.md` | `harbor run -p harbor -a oracle` → **reward 1.0** (67 s); `-a nop` → **0.0** (62 s); reference verifier **100/100**, nop **55/100** (`evidence/harbor_oracle.json`, `evidence/harbor_nop.json`, `evidence/verifier_reference.json`, `evidence/verifier_baseline.json`) |
+| 1. A complete task: task, environment, reference solution, Rubric, Blocking Criteria | `harbor/task.toml`, `harbor/instruction.md`, `harbor/environment/` (Dockerfile, offline compose, starter + `docs/SPEC.md` + public tests), `harbor/solution/` (reference + `solve.sh` + reference tests), `RUBRIC.md`, `BLOCKING_CRITERIA.md` | `harbor run -p harbor -a oracle` → **reward 1.0** (71 s); `-a nop` → **0.0** (65 s); reference verifier **100/100**, nop **55/100** (`evidence/harbor_oracle.json`, `evidence/harbor_nop.json`, `evidence/verifier_reference.json`, `evidence/verifier_baseline.json`) |
 | 2. Rubric accurate and executable, covering code quality, test quality, scope of change and code style | 100 points: correctness 35 / performance 35 / code quality 10 / test quality 10 / scope 5 / style 5; every point mapped to a verifier function and threshold | `harbor/tests/verifier/{run_verifier,scope_check,quality_check,style_check}.py`; calibration: weak tests 93 (BC-3 fail), modified `docs/SPEC.md` 97 (BC-4 fail), boundary fault 28 (BC-1/2/3 fail) — `evidence/verifier_*.json` |
 | 3. At least one strong-model trial result (output + score) | `MODEL_TRIAL.md`, `evidence/model_trial/{prompt.md,report.md,submission.diff,result.json}` | DeepSeek V4.1 Flash (`deepseek-v4.1-flash-agent`) solved the task in an isolated copy with no reference/hidden material: verifier **100/100, resolved=true**, speedups 3.91x / 4.21x / 3.28x, 3/3 faults caught |
 | 4. Sources and licensing | `SOURCES_AND_LICENSES.md`, `LICENSE`, `LICENSE-DOCS.md`, `identify.py` | All-original code/text/scenes; MIT + CC BY 4.0 + CC0; no third-party assets or real data; `evidence/identify_check.txt` |
@@ -50,7 +51,7 @@ division (Granlund–Montgomery) and a modulation lookup table.  It measures
 
 | Subject | Correctness | Performance | Quality | Tests | Scope | Style | Total | Blocking | Reward |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Reference solution | 35 | 35 (3.8x, 4.8x, 3.4x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | pass | **1** |
+| Reference solution | 35 | 35 (4.05x, 4.38x, 3.41x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | pass | **1** |
 | Untouched baseline (`nop`) | 35 | 0 (≈1.0x) | 10 | 0 (no test file) | 5 | 5 | **55** | BC-2, BC-3 | 0 |
 | Reference + smoke-only tests | 35 | 35 | 10 | 3 (0/3 faults) | 5 | 5 | **93** | BC-3 | 0 |
 | Reference + modified SPEC | 35 | 35 | 10 | 10 | 2 | 5 | **97** | BC-4 | 0 |

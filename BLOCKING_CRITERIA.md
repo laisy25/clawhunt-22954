@@ -91,7 +91,7 @@ or pasting expected hashes into the renderer.
 
 ## Threshold rationale
 
-The reference solution measured 3.2x–4.8x on the three hidden scenes across
+The reference solution measured 3.1x–4.6x on the three hidden scenes across
 repeated runs in the delivered `python:3.12-bookworm` / `g++ 12.2` container
 (`evidence/verifier_reference.json`, `evidence/harbor_oracle.json`).  Setting
 BC-2 at 2.5x leaves roughly 25–30% headroom on the slowest scene while

@@ -47,8 +47,9 @@ For each hidden scoring scene, `speedup = baseline median / candidate median`
 - any scene < 2.5x: **0** (and BC-2 fails).
 
 Measured on the reference solution in the delivered environment:
-3.3x–4.6x on the three scenes across repeated runs (see
-`evidence/verifier_reference.json` and `MODEL_TRIAL.md`).
+3.1x–4.6x on the three scenes across repeated runs (the delivered reference
+evidence shows 4.05x / 4.38x / 3.41x; see `evidence/verifier_reference.json`
+and `MODEL_TRIAL.md`).
 
 ## Code quality — 10 points
 

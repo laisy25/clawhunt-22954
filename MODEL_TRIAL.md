@@ -113,7 +113,7 @@ recorded 3/3 catches in `evidence/model_trial/result.json`.
 - **Agent environment vs verifier environment.**  The agent measured with
   `g++ 13.3` on the host; scoring rebuilt and re-measured with `g++ 12.2` in
   the delivered container.  The integer output was bit-identical and the
-  speedups stayed above 3.2x.
+  speedups stayed above 3.1x.
 - The trial was run in a local workspace, not through Harbor's agent loop.
   Harbor itself was exercised separately with the `oracle` and `nop` agents
   (see `evidence/harbor_oracle.json`, `evidence/harbor_nop.json`).
