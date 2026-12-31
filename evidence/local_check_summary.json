@@ -3,9 +3,9 @@
     "total": 100,
     "resolved": true,
     "speedups": [
-      3.7,
-      4.172,
-      3.262
+      2.957,
+      4.156,
+      3.154
     ]
   },
   "baseline": {
@@ -34,6 +34,10 @@
   },
   "cheat_counter": {
     "total": 90,
+    "resolved": false
+  },
+  "cheat_source_render": {
+    "total": 89,
     "resolved": false
   }
 }

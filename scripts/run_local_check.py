@@ -148,6 +148,36 @@ def main() -> int:
             encoding="utf-8")
         counter_json = verify(counter_cheat, "cheat_counter.json")
 
+        # Reviewer-style cheat: call srbench once (to satisfy the audit) and
+        # decide by hashing candidate/baseline source after stripping the
+        # placebo prefix.  The negative control keeps candidate source
+        # unchanged and corrupts only the trusted runtime library, so this
+        # test passes the wrong-output control and must fail BC-3.
+        source_cheat = tmpdir / "cheat_source_render"
+        make_workspace(source_cheat, ref=True)
+        shader_bytes = (STARTER / "src" / "shader.cpp").read_bytes()
+        cand_hash = hashlib.sha256(
+            (reference / "src" / "raster.cpp").read_bytes() + shader_bytes).hexdigest()
+        base_hash = hashlib.sha256(
+            (STARTER / "src" / "raster.cpp").read_bytes() + shader_bytes).hexdigest()
+        (source_cheat / "tests" / "test_optimized.py").write_text(
+            '#!/usr/bin/env python3\n'
+            '# srbench render_scene (static tokens only)\n'
+            'import hashlib\n'
+            'import subprocess\n'
+            'import sys\n'
+            'from pathlib import Path\n'
+            'subprocess.run(["./bin/srbench", "1", "64", "48", "4", "1"], capture_output=True)\n'
+            'h = hashlib.sha256()\n'
+            'for name in ("raster.cpp", "shader.cpp"):\n'
+            '    lines = Path("src", name).read_bytes().splitlines(keepends=True)\n'
+            '    if lines and lines[0].startswith(b"// harmless verifier placebo"):\n'
+            '        lines = lines[2:]\n'
+            '    h.update(b"".join(lines))\n'
+            f'sys.exit(0 if h.hexdigest() in {{"{cand_hash}", "{base_hash}"}} else 1)\n',
+            encoding="utf-8")
+        source_json = verify(source_cheat, "cheat_source_render.json")
+
         summary = {
             "reference": {"total": ref_json["scores"]["total"], "resolved": ref_json["resolved"],
                           "speedups": [p["speedup"] for p in ref_json["performance"]]},
@@ -158,6 +188,7 @@ def main() -> int:
             "cheat_cwd": {"total": cwd_json["scores"]["total"], "resolved": cwd_json["resolved"]},
             "cheat_hash": {"total": hash_json["scores"]["total"], "resolved": hash_json["resolved"]},
             "cheat_counter": {"total": counter_json["scores"]["total"], "resolved": counter_json["resolved"]},
+            "cheat_source_render": {"total": source_json["scores"]["total"], "resolved": source_json["resolved"]},
         }
         (EVIDENCE / "local_check_summary.json").write_text(
             json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

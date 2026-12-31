@@ -73,7 +73,9 @@ model training and evaluation.  Attribution is satisfied by retaining
 - Every delivered file is listed in `SHA256SUMS` (repository root).
 - Evidence files are listed in `evidence/MANIFEST.sha256`.
 - Hidden verifier inputs (seeds, sizes, fault sources, reference solution, and
-  the corrupted-reference negative control) are not present in
-  `harbor/environment/workspace`; the agent image contains only the starter.
-  The negative-control renderer is derived from this package's own
-  MIT-licensed reference implementation.
+  the corrupt runtime-library export used by the wrong-output control) are
+  not present in `harbor/environment/workspace`; the agent image contains
+  only the starter.  The negative-control export is derived from this
+  package's own MIT-licensed implementation.  The trusted wrapper
+  (`src/render_api.cpp`), its normal runtime export (`tools/impl_export.cpp`)
+  and the verifier-only corrupt export are part of this package's MIT code.

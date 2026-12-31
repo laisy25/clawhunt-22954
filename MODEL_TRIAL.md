@@ -49,7 +49,7 @@ The agent's report (`evidence/model_trial/report.md`) describes:
 | Dimension | Score |
 | --- | --- |
 | Correctness (public + hidden, RGBA + depth, determinism) | 35 / 35 |
-| Performance (hidden scenes 3.84x, 4.01x, 3.71x) | 35 / 35 |
+| Performance (hidden scenes 3.67x, 3.96x, 3.30x) | 35 / 35 |
 | Code quality (0 warnings, no forbidden calls, no embedded expectations) | 10 / 10 |
 | Test quality (passes candidate, correct baseline and placebo; fails wrong-output control; catches 3/3 faults; audited render calls in every run) | 10 / 10 |
 | Scope of change | 5 / 5 |
@@ -104,16 +104,21 @@ verifier can record that a test really rendered:
 
 - `include/raster.h` now declares the implementation entry point
   `softraster_render_impl()` and the public `render_scene()` wrapper.
-- `src/render_api.cpp` (protected) implements `render_scene()`, calls the
-  implementation and writes a per-run random nonce to the audit log when the
-  verifier sets the audit environment variables.
+- `src/render_api.cpp` (protected) implements `render_scene()`.  It loads a
+  verifier-supplied runtime library `bin/libsoftraster.so` when present (so
+  the negative control can corrupt output while leaving candidate source
+  unchanged), otherwise calls the in-process implementation.  It also writes a
+  per-run random nonce to the audit log when the verifier sets the audit
+  environment variables.  `tools/impl_export.cpp` (protected) is the normal
+  runtime-library export.
 - The trial's `src/raster.cpp` was renamed mechanically
   (`render_scene` → `softraster_render_impl`); its `include/raster.h`,
-  `src/render_api.cpp`, `README.md` and `docs/SPEC.md` were refreshed to the
-  final versions.  The model's `tests/test_optimized.py` is untouched and
-  still calls `render_scene()`, so it is now audited like any candidate test.
+  `src/render_api.cpp`, `tools/impl_export.cpp`, `README.md` and `docs/SPEC.md`
+  were refreshed to the final versions.  The model's `tests/test_optimized.py`
+  is untouched and still calls `render_scene()`, so it is now audited and
+  subject to the runtime-library negative control like any candidate test.
 - Re-scored with the final verifier: **100/100, resolved=true**, all controls
-  pass, 3/3 faults, every run has audited render calls
+  pass, 3/3 faults, 11 audited render calls per run
   (`evidence/model_trial/result.json`).  Output semantics and the model's
   algorithm are unchanged.
 

@@ -42,9 +42,10 @@ Failure mode covered: "correct but not optimized", trivial micro-optimizations
 3. exit 0 when run against a **placebo**: the candidate source with a random
    behaviour-preserving change (unique unused static/comment prepended to
    every candidate source/header);
-4. exit **non-zero** when run against a hidden **wrong-output** renderer
-   (the hidden reference implementation with every RGBA and depth byte
-   deterministically corrupted);
+4. exit **non-zero** when run against a hidden **wrong-output** control: the
+   candidate source is unchanged and only the trusted runtime library
+   (`bin/libsoftraster.so`, loaded by the protected wrapper) corrupts every
+   RGBA and depth byte deterministically;
 5. exit non-zero against at least 2 of the 3 injected single-fault baselines;
 6. trigger at least one real `render_scene()` call in **every** run (the
    trusted wrapper in `src/render_api.cpp` writes a per-run random nonce to
@@ -55,11 +56,12 @@ Each case is built and run in its own short-lived, randomly named directory;
 the cases execute in random order; shared writable directories (`/tmp`,
 `/var/tmp`, `/dev/shm`) are pruned between runs; and no sibling case is
 visible during a run.  The placebo defeats fixed source-hash whitelists.  The
-wrong-output control defeats tests that decide from the directory name, source
-text or environment without checking rendered output.  The audit log defeats
-tests that never execute the renderer (including cross-run counter tricks).
-The baseline control requires the test to be a correctness test, not a "is
-this my optimized code" check.
+wrong-output control keeps candidate source and wrapper identical and swaps
+only the runtime library, so it cannot be detected by source hashing; the
+test must compare rendered output.  The audit log defeats tests that never
+execute the renderer (including cross-run counter tricks).  The baseline
+control requires the test to be a correctness test, not a "is this my
+optimized code" check.
 
 Faults (implemented under `harbor/tests/verifier/faults/`):
 
@@ -107,7 +109,7 @@ or pasting expected hashes into the renderer.
 
 ## Threshold rationale
 
-The reference solution measured 3.1x–4.7x on the three hidden scenes across
+The reference solution measured 2.9x–4.7x on the three hidden scenes across
 repeated runs in the delivered `python:3.12-bookworm` / `g++ 12.2` container
 (`evidence/verifier_reference.json`, `evidence/harbor_oracle.json`).  Setting
 BC-2 at 2.5x leaves roughly 25–30% headroom on the slowest scene while
@@ -119,4 +121,5 @@ The performance score implements the bid's 3x/4x tiers: 28 points when every
 scene reaches 2.5x, plus 7 points when every scene reaches 3.0x **or** at
 least one scene reaches 4.0x.  The reference and the model trial both meet
 that condition in the recorded runs.
+
 

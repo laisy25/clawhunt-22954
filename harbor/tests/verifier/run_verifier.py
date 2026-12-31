@@ -30,7 +30,7 @@ import style_check  # noqa: E402
 TRUSTED = HERE / "trusted"
 STARTER = TRUSTED / "starter"
 FAULTS = HERE / "faults"
-CONTROL_CORRUPT = HERE / "control" / "corrupt_reference"
+CONTROL_EXPORT = HERE / "control" / "impl_export_corrupt.cpp"
 
 PUBLIC_SCENES = [(1, 1920, 1080, 1500), (2, 1920, 1080, 3000), (3, 1280, 720, 800)]
 PERF_SCENES = [(101, 1920, 1080, 1600), (202, 1920, 1080, 2500), (303, 1600, 900, 1200)]
@@ -103,13 +103,37 @@ def new_case_path(stage: Path) -> Path:
     return stage / ("case_" + secrets.token_hex(8))
 
 
-def build_case(workspace: Path, stage: Path, label: str) -> tuple[bool, str, Path]:
+def build_library(workspace: Path, library: Path, corrupt: bool) -> tuple[bool, str]:
+    srcs = [
+        str(p) for p in (workspace / "src").rglob("*")
+        if p.is_file() and p.suffix in SOURCE_SUFFIXES and p.name != "render_api.cpp"
+    ]
+    export = CONTROL_EXPORT if corrupt else (STARTER / "tools" / "impl_export.cpp")
+    cmd = [
+        "g++", "-O2", "-std=c++17", "-shared", "-fPIC",
+        "-I", str(STARTER / "include"), "-I", str(workspace / "src"),
+        "-o", str(library), *srcs, str(export),
+    ]
+    try:
+        proc = run(cmd, timeout=300)
+    except subprocess.TimeoutExpired:
+        return False, "runtime library build timed out"
+    if proc.returncode != 0:
+        return False, f"runtime library build failed\n{proc.stdout[-1000:]}\n{proc.stderr[-1500:]}"
+    return True, proc.stderr
+
+
+def build_case(workspace: Path, stage: Path, label: str, corrupt: bool = False) -> tuple[bool, str, Path]:
     binary = stage / ("bin_" + secrets.token_hex(8))
     ok, err = build(workspace, binary, label)
-    if ok:
-        (workspace / "bin").mkdir(exist_ok=True)
-        shutil.copy2(binary, workspace / "bin" / "srbench")
-    return ok, err, binary
+    if not ok:
+        return ok, err, binary
+    (workspace / "bin").mkdir(exist_ok=True)
+    shutil.copy2(binary, workspace / "bin" / "srbench")
+    lib_ok, lib_err = build_library(workspace, workspace / "bin" / "libsoftraster.so", corrupt)
+    if not lib_ok:
+        return False, f"{label}: {lib_err}", binary
+    return True, err, binary
 
 
 PLACEBO_CODE_SUFFIXES = {".cpp", ".cc", ".cxx"}
@@ -173,7 +197,9 @@ def run_test(workspace: Path, label: str, audit_path: Path | None = None,
 
 def snapshot_dirs() -> dict[str, set[str]]:
     out: dict[str, set[str]] = {}
-    for root in ("/tmp", "/var/tmp", "/dev/shm"):
+    roots = ["/tmp", "/var/tmp", "/dev/shm", "/root", "/home", "/app",
+             os.environ.get("HOME", "/root")]
+    for root in dict.fromkeys(roots):
         try:
             out[root] = set(os.listdir(root))
         except OSError:
@@ -351,18 +377,15 @@ def main() -> int:
                         copy_candidate(submission, ws)
                         transform_placebo(ws)
                     elif kind == "negative":
+                        # Candidate source stays unchanged; only the trusted
+                        # runtime library differs (corrupted export).
                         copy_candidate(submission, ws)
-                        for p in sorted((ws / "src").rglob("*")):
-                            if p.is_file() and p.name != "render_api.cpp":
-                                p.unlink()
-                        for name in ("raster.cpp", "shader.cpp", "shader.h"):
-                            shutil.copy2(CONTROL_CORRUPT / "src" / name, ws / "src" / name)
                     elif kind == "fault":
                         make_workspace(STARTER, ws, fault)
                         if test_quality["file_exists"]:
                             shutil.copy2(submission / "tests" / "test_optimized.py",
                                          ws / "tests" / "test_optimized.py")
-                    ok, err, _ = build_case(ws, root, label)
+                    ok, err, _ = build_case(ws, root, label, corrupt=(kind == "negative"))
                     if not ok:
                         return {"label": label, "build_ok": False, "ran": False,
                                 "returncode": None, "tail": err[-400:], "audit_calls": 0}

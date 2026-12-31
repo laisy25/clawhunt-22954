@@ -47,8 +47,8 @@ For each hidden scoring scene, `speedup = baseline median / candidate median`
 - any scene < 2.5x: **0** (and BC-2 fails).
 
 Measured on the reference solution in the delivered environment:
-3.1x–4.7x on the three scenes across repeated runs (the delivered reference
-evidence shows 3.70x / 4.17x / 3.26x; see `evidence/verifier_reference.json`
+2.9x–4.7x on the three scenes across repeated runs (the delivered reference
+evidence shows 2.96x / 4.16x / 3.15x; see `evidence/verifier_reference.json`
 and `MODEL_TRIAL.md`).
 
 ## Code quality — 10 points
@@ -76,9 +76,10 @@ name, order or cross-run state can be used to tell the cases apart:
    (code units get a unique unused `[[maybe_unused]]` static and a comment;
    headers get a unique comment; bytes are preserved; the protected
    `src/render_api.cpp` is not touched) — must exit 0;
-4. **negative control**: a hidden renderer that produces the correct reference
-   output with every RGBA and depth byte deterministically corrupted — must
-   exit non-zero;
+4. **negative control**: the candidate source is **unchanged**; only the
+   trusted runtime library (`bin/libsoftraster.so`, loaded by the protected
+   `render_scene` wrapper) corrupts every RGBA and depth byte deterministically
+   — the test must exit non-zero;
 5. three single-fault baselines — must exit non-zero on at least two;
 6. **audit**: every run must contain at least one real `render_scene()` call,
    recorded by the trusted wrapper in `src/render_api.cpp` with a per-run
@@ -98,9 +99,9 @@ name, order or cross-run state can be used to tell the cases apart:
 
 The placebo defeats fixed source-hash whitelists (the candidate source is
 changed harmlessly, so a whitelist fails the placebo).  The wrong-output
-control defeats tests that decide from the directory name, source text or
-environment without checking rendered output: such a test passes the
-wrong-output run and fails BC-3.  The audit log defeats tests that never
+control keeps candidate source and the wrapper identical and swaps only the
+runtime library, so a test cannot detect it by source/wrapper hashing; it must
+compare rendered output and fail.  The audit log defeats tests that never
 execute the renderer (including a cross-run counter file): such a test has
 zero audited calls and fails BC-3.
 
@@ -163,6 +164,7 @@ Start at 5 and subtract 1 per violated category (minimum 0):
 | Path-name cheat test (`Path.cwd().name`) | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
 | Source-hash whitelist cheat test | 35 | 35 | 10 | 0 | 5 | 5 | **89** | BC-3 | 0 |
 | No-render /tmp counter cheat test | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
+| One `srbench` call + stripped-placebo source-hash cheat | 35 | 28 | 10 | 7 | 5 | 4 | **89** | BC-3 | 0 |
 
 Raw results are in `evidence/`.
 
