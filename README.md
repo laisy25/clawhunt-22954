@@ -35,28 +35,30 @@ compiled fragment shader.  The candidate must:
 The reference solution combines exact scanline spans, incremental edge
 functions, an un-normalised numerator depth test, exact round-up reciprocal
 division (Granlund–Montgomery) and a modulation lookup table.  It measures
-3.1x–4.6x on the three hidden scoring scenes across recorded runs (the delivered
+3.1x–4.7x on the three hidden scoring scenes across recorded runs (the delivered
 reference evidence shows 4.05x / 4.38x / 3.41x).
 
 ## Acceptance mapping
 
 | Customer criterion | Deliverable | Executable evidence |
 | --- | --- | --- |
-| 1. A complete task: task, environment, reference solution, Rubric, Blocking Criteria | `harbor/task.toml`, `harbor/instruction.md`, `harbor/environment/` (Dockerfile, offline compose, starter + `docs/SPEC.md` + public tests), `harbor/solution/` (reference + `solve.sh` + reference tests), `RUBRIC.md`, `BLOCKING_CRITERIA.md` | `harbor run -p harbor -a oracle` → **reward 1.0** (71 s); `-a nop` → **0.0** (65 s); reference verifier **100/100**, nop **55/100** (`evidence/harbor_oracle.json`, `evidence/harbor_nop.json`, `evidence/verifier_reference.json`, `evidence/verifier_baseline.json`) |
-| 2. Rubric accurate and executable, covering code quality, test quality, scope of change and code style | 100 points: correctness 35 / performance 35 / code quality 10 / test quality 10 / scope 5 / style 5; every point mapped to a verifier function and threshold | `harbor/tests/verifier/{run_verifier,scope_check,quality_check,style_check}.py`; calibration: weak tests 93 (BC-3 fail), modified `docs/SPEC.md` 97 (BC-4 fail), boundary fault 28 (BC-1/2/3 fail) — `evidence/verifier_*.json` |
-| 3. At least one strong-model trial result (output + score) | `MODEL_TRIAL.md`, `evidence/model_trial/{prompt.md,report.md,submission.diff,result.json}` | DeepSeek V4.1 Flash (`deepseek-v4.1-flash-agent`) solved the task in an isolated copy with no reference/hidden material: verifier **100/100, resolved=true**, speedups 3.91x / 4.21x / 3.28x, 3/3 faults caught |
+| 1. A complete task: task, environment, reference solution, Rubric, Blocking Criteria | `harbor/task.toml`, `harbor/instruction.md`, `harbor/environment/` (Dockerfile, offline compose, starter + `docs/SPEC.md` + public tests), `harbor/solution/` (reference + `solve.sh` + reference tests), `RUBRIC.md`, `BLOCKING_CRITERIA.md` | `harbor run -p harbor -a oracle` → **reward 1.0** (76 s); `-a nop` → **0.0** (67 s); reference verifier **100/100**, nop **55/100** (`evidence/harbor_oracle.json`, `evidence/harbor_nop.json`, `evidence/verifier_reference.json`, `evidence/verifier_baseline.json`) |
+| 2. Rubric accurate and executable, covering code quality, test quality, scope of change and code style | 100 points: correctness 35 / performance 35 / code quality 10 / test quality 10 / scope 5 / style 5; every point mapped to a verifier function and threshold | `harbor/tests/verifier/{run_verifier,scope_check,quality_check,style_check}.py`; calibration: weak tests 94 (BC-3 fail), modified `docs/SPEC.md` 97 (BC-4 fail), boundary fault 27 (BC-1/2/3 fail) — `evidence/verifier_*.json` |
+| 3. At least one strong-model trial result (output + score) | `MODEL_TRIAL.md`, `evidence/model_trial/{prompt.md,report.md,submission.diff,result.json}` | DeepSeek V4.1 Flash (`deepseek-v4.1-flash-agent`) solved the task in an isolated copy with no reference/hidden material: verifier **100/100, resolved=true**, speedups 3.65x / 4.51x / 3.78x, 3/3 faults caught, all test-quality controls passed |
 | 4. Sources and licensing | `SOURCES_AND_LICENSES.md`, `LICENSE`, `LICENSE-DOCS.md`, `identify.py` | All-original code/text/scenes; MIT + CC BY 4.0 + CC0; no third-party assets or real data; `evidence/identify_check.txt` |
 
 ## Verified results
 
 | Subject | Correctness | Performance | Quality | Tests | Scope | Style | Total | Blocking | Reward |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Reference solution | 35 | 35 (4.05x, 4.38x, 3.41x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | pass | **1** |
+| Reference solution | 35 | 35 (3.95x, 4.28x, 3.22x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | pass | **1** |
 | Untouched baseline (`nop`) | 35 | 0 (≈1.0x) | 10 | 0 (no test file) | 5 | 5 | **55** | BC-2, BC-3 | 0 |
-| Reference + smoke-only tests | 35 | 35 | 10 | 3 (0/3 faults) | 5 | 5 | **93** | BC-3 | 0 |
+| Reference + smoke-only tests | 35 | 35 | 10 | 4 (0/3 faults) | 5 | 5 | **94** | BC-3 | 0 |
 | Reference + modified SPEC | 35 | 35 | 10 | 10 | 2 | 5 | **97** | BC-4 | 0 |
-| Boundary-fault source | 0 | 0 | 10 | 10 | 5 | 5 | **28** | BC-1, BC-2, BC-3 | 0 |
-| DeepSeek V4.1 Flash trial | 35 | 35 (3.91x, 4.21x, 3.28x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | all pass | **1** |
+| Boundary-fault source | 0 | 0 | 10 | 7 | 5 | 5 | **27** | BC-1, BC-2, BC-3 | 0 |
+| Path-name cheat (`Path.cwd().name`) | 35 | 35 | 10 | 4 | 5 | 5 | 94 | BC-3 | 0 |
+| Source-hash whitelist cheat | 35 | 35 | 10 | 9 | 5 | 5 | 96 | BC-3 | 0 |
+| DeepSeek V4.1 Flash trial | 35 | 35 (3.65x, 4.51x, 3.78x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | all pass | **1** |
 
 - Harbor 0.31.0 + rootless Docker 29.1.3, pinned
   `python:3.12-bookworm@sha256:1881c05f…` (g++ 12.2, Python 3.12), `cpus = 1`,
@@ -70,6 +72,14 @@ reference evidence shows 4.05x / 4.38x / 3.41x).
   `(404, 1280x720, 1000)`.  Public scenes: seeds 1–3.
 - The reference solution scores 100/100; the baseline scores 55/100.  Raw
   verifier output is in `evidence/`.
+- Test-quality controls: the candidate test must pass on the candidate, the
+  unmodified correct baseline and a random behaviour-preserving placebo
+  mutation of the candidate source, fail on a hidden wrong-output renderer,
+  and catch at least 2 of 3 faults.  Every test run uses a randomly named
+  workspace copy.  A path-name cheat and a fixed source-hash whitelist cheat
+  were run against the delivered verifier and both fail BC-3
+  (`evidence/cheat_cwd.json` → 93, `evidence/cheat_hash.json` → 95; both
+  `resolved=false`).
 
 ## Layout
 
@@ -130,7 +140,7 @@ run standalone from any Python 3 environment with g++.
   coverage" is a batch-level requirement.
 - **Reward semantics.**  Reward is 1.0 only when all four Blocking Criteria
   pass; the numeric score (0–100) is reported for diagnostics and partial
-  credit.  A candidate may score 93–97 and still receive reward 0 (test-quality
+  credit.  A candidate may score 94–97 and still receive reward 0 (test-quality
   or scope gate).
 - **Determinism.**  All rendering arithmetic is integer; timings are measured
   as ratios in the same container to remove machine-speed dependence.
@@ -150,3 +160,4 @@ allow use, modification, redistribution and AI training/evaluation.  See
 `SOURCES_AND_LICENSES.md` for the full provenance and the dedup check against
 the two public team deliveries cited as method references (Vellum #23240 and
 EDDY #23266).
+

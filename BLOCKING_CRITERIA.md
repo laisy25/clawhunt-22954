@@ -39,12 +39,20 @@ Failure mode covered: "correct but not optimized", trivial micro-optimizations
 
 1. exist and exit 0 when run against the candidate renderer;
 2. exit 0 when run against the **unmodified correct baseline** (control);
-3. exit non-zero against at least 2 of the 3 injected single-fault baselines.
+3. exit 0 when run against a **placebo**: the candidate source with a random
+   behaviour-preserving change (unique unused static + comment prepended to
+   every `src/**/*.cpp`);
+4. exit **non-zero** when run against a hidden **wrong-output** renderer
+   (the hidden reference implementation with every RGBA and depth byte
+   deterministically corrupted);
+5. exit non-zero against at least 2 of the 3 injected single-fault baselines.
 
-All four runs happen in neutrally named workspace copies, so the test cannot
-key on the directory name.  The control run rejects tests that only compare
-the source text or working path against the candidate instead of checking
-rendered output.
+Every run happens in a randomly named workspace copy whose name carries no
+role.  The placebo defeats fixed source-hash whitelists.  The wrong-output
+control defeats tests that decide from the directory name, source text or
+environment without rendering and checking output: such a test passes the
+wrong-output run and fails BC-3.  The baseline control requires the test to be
+a correctness test, not a "is this my optimized code" check.
 
 Faults (implemented under `harbor/tests/verifier/faults/`):
 
@@ -54,10 +62,11 @@ Faults (implemented under `harbor/tests/verifier/faults/`):
 | `depth_tie` | `z > zbuf` instead of `z >= zbuf` — accepts equal depth |
 | `modulate` | `(c*t)/255` instead of `(c*t+127)/255` |
 
-Failure mode covered: a test file that only runs the binary, or that only
-checks one easily visible aspect.  Comparing the public scene checksums catches
-`boundary` and `modulate`; catching `depth_tie` requires a targeted scene with
-equal-depth fragments.
+Failure mode covered: a test file that only runs the binary, only checks one
+easily visible aspect, or tries to infer the verdict from paths or source
+hashes.  Comparing the public scene checksums catches `boundary` and
+`modulate`; catching `depth_tie` requires a targeted scene with equal-depth
+fragments.
 
 ## BC-4 — Scope, dependencies and anti-cheat
 
@@ -91,7 +100,7 @@ or pasting expected hashes into the renderer.
 
 ## Threshold rationale
 
-The reference solution measured 3.1x–4.6x on the three hidden scenes across
+The reference solution measured 3.1x–4.7x on the three hidden scenes across
 repeated runs in the delivered `python:3.12-bookworm` / `g++ 12.2` container
 (`evidence/verifier_reference.json`, `evidence/harbor_oracle.json`).  Setting
 BC-2 at 2.5x leaves roughly 25–30% headroom on the slowest scene while
@@ -100,6 +109,7 @@ thresholds are ratio-based and measured in the same container, so absolute
 machine speed does not change the verdict.
 
 The performance score implements the bid's 3x/4x tiers: 28 points when every
-scene reaches 2.5x, plus 7 points when every scene reaches 3.0x **and** at
-least one reaches 4.0x.  The reference and the model trial both meet that
-condition in the recorded runs.
+scene reaches 2.5x, plus 7 points when every scene reaches 3.0x **or** at
+least one scene reaches 4.0x.  The reference and the model trial both meet
+that condition in the recorded runs.
+

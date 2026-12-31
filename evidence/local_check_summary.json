@@ -3,9 +3,9 @@
     "total": 100,
     "resolved": true,
     "speedups": [
-      4.045,
-      4.375,
-      3.408
+      3.953,
+      4.281,
+      3.216
     ]
   },
   "baseline": {
@@ -13,7 +13,7 @@
     "resolved": false
   },
   "weak_tests": {
-    "total": 93,
+    "total": 94,
     "resolved": false
   },
   "scope_violation": {
@@ -21,7 +21,15 @@
     "resolved": false
   },
   "semantic_fault": {
-    "total": 28,
+    "total": 27,
+    "resolved": false
+  },
+  "cheat_cwd": {
+    "total": 94,
+    "resolved": false
+  },
+  "cheat_hash": {
+    "total": 96,
     "resolved": false
   }
 }

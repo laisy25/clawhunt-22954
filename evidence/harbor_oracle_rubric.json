@@ -52,8 +52,8 @@
         "triangles": 1500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.356147767,
-        "candidate_sec": 0.105735247
+        "baseline_sec": 0.353062134,
+        "candidate_sec": 0.105484186
       },
       {
         "seed": 2,
@@ -62,8 +62,8 @@
         "triangles": 3000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.707372288,
-        "candidate_sec": 0.16284277
+        "baseline_sec": 0.674452573,
+        "candidate_sec": 0.153514587
       },
       {
         "seed": 3,
@@ -72,8 +72,8 @@
         "triangles": 800,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.092106603,
-        "candidate_sec": 0.031560716
+        "baseline_sec": 0.092282264,
+        "candidate_sec": 0.03459279
       },
       {
         "seed": 101,
@@ -82,8 +82,8 @@
         "triangles": 1600,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.377385103,
-        "candidate_sec": 0.102078808
+        "baseline_sec": 0.375930252,
+        "candidate_sec": 0.103406994
       },
       {
         "seed": 202,
@@ -92,8 +92,8 @@
         "triangles": 2500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.585275962,
-        "candidate_sec": 0.129438472
+        "baseline_sec": 0.566034521,
+        "candidate_sec": 0.121731012
       },
       {
         "seed": 303,
@@ -102,8 +102,8 @@
         "triangles": 1200,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.198380853,
-        "candidate_sec": 0.05844742
+        "baseline_sec": 0.187628503,
+        "candidate_sec": 0.059210264
       },
       {
         "seed": 404,
@@ -112,8 +112,8 @@
         "triangles": 1000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.106727173,
-        "candidate_sec": 0.033333707
+        "baseline_sec": 0.105144727,
+        "candidate_sec": 0.031887556
       }
     ],
     "determinism": true,
@@ -125,9 +125,9 @@
       "width": 1920,
       "height": 1080,
       "triangles": 1600,
-      "baseline_sec": 0.377385103,
-      "candidate_sec": 0.102078808,
-      "speedup": 3.697,
+      "baseline_sec": 0.375930252,
+      "candidate_sec": 0.103406994,
+      "speedup": 3.635,
       "pass_2_5": true
     },
     {
@@ -135,9 +135,9 @@
       "width": 1920,
       "height": 1080,
       "triangles": 2500,
-      "baseline_sec": 0.585275962,
-      "candidate_sec": 0.129438472,
-      "speedup": 4.522,
+      "baseline_sec": 0.566034521,
+      "candidate_sec": 0.121731012,
+      "speedup": 4.65,
       "pass_2_5": true
     },
     {
@@ -145,9 +145,9 @@
       "width": 1600,
       "height": 900,
       "triangles": 1200,
-      "baseline_sec": 0.198380853,
-      "candidate_sec": 0.05844742,
-      "speedup": 3.394,
+      "baseline_sec": 0.187628503,
+      "candidate_sec": 0.059210264,
+      "speedup": 3.169,
       "pass_2_5": true
     }
   ],
@@ -155,6 +155,8 @@
     "file_exists": true,
     "pass_on_candidate": true,
     "pass_on_baseline_control": true,
+    "pass_on_placebo": true,
+    "negative_control_fails": true,
     "faults": [
       {
         "name": "boundary",
@@ -191,7 +193,23 @@
       "label": "baseline_control",
       "ran": true,
       "returncode": 0,
-      "tail": "public seed=1: ok\npublic seed=2: ok\npublic seed=3: ok\ntie probe: tie_probe bad=0\nsoftraster tests: PASS\n"
+      "tail": "public seed=1: ok\npublic seed=2: ok\npublic seed=3: ok\ntie probe: tie_probe bad=0\nsoftraster tests: PASS\n",
+      "build_ok": true
+    },
+    "placebo_run": {
+      "label": "placebo",
+      "ran": true,
+      "returncode": 0,
+      "tail": "public seed=1: ok\npublic seed=2: ok\npublic seed=3: ok\ntie probe: tie_probe bad=0\nsoftraster tests: PASS\n",
+      "build_ok": true
+    },
+    "negative_control_build_ok": true,
+    "negative_control_run": {
+      "label": "negative_control",
+      "ran": true,
+      "returncode": 1,
+      "tail": "public seed=1: MISMATCH\npublic seed=2: MISMATCH\npublic seed=3: MISMATCH\ntie probe: tie_probe bad=32\nsoftraster tests: FAIL\n",
+      "build_ok": true
     }
   },
   "blocking": {

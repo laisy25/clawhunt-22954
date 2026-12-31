@@ -52,8 +52,8 @@
         "triangles": 1500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.356248157,
-        "candidate_sec": 0.101133167
+        "baseline_sec": 0.3440773,
+        "candidate_sec": 0.093489708
       },
       {
         "seed": 2,
@@ -62,8 +62,8 @@
         "triangles": 3000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.684990695,
-        "candidate_sec": 0.159871179
+        "baseline_sec": 0.6711275,
+        "candidate_sec": 0.137795601
       },
       {
         "seed": 3,
@@ -72,8 +72,8 @@
         "triangles": 800,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.09258131,
-        "candidate_sec": 0.029162056
+        "baseline_sec": 0.08480539,
+        "candidate_sec": 0.02482721
       },
       {
         "seed": 101,
@@ -82,8 +82,8 @@
         "triangles": 1600,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.376630472,
-        "candidate_sec": 0.096278945
+        "baseline_sec": 0.364717459,
+        "candidate_sec": 0.099903581
       },
       {
         "seed": 202,
@@ -92,8 +92,8 @@
         "triangles": 2500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.571352842,
-        "candidate_sec": 0.135880422
+        "baseline_sec": 0.572510485,
+        "candidate_sec": 0.127068188
       },
       {
         "seed": 303,
@@ -102,8 +102,8 @@
         "triangles": 1200,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.197867552,
-        "candidate_sec": 0.060291958
+        "baseline_sec": 0.195187862,
+        "candidate_sec": 0.05160324
       },
       {
         "seed": 404,
@@ -112,8 +112,8 @@
         "triangles": 1000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.112962974,
-        "candidate_sec": 0.034696739
+        "baseline_sec": 0.109043057,
+        "candidate_sec": 0.028851507
       }
     ],
     "determinism": true,
@@ -125,9 +125,9 @@
       "width": 1920,
       "height": 1080,
       "triangles": 1600,
-      "baseline_sec": 0.376630472,
-      "candidate_sec": 0.096278945,
-      "speedup": 3.912,
+      "baseline_sec": 0.364717459,
+      "candidate_sec": 0.099903581,
+      "speedup": 3.651,
       "pass_2_5": true
     },
     {
@@ -135,9 +135,9 @@
       "width": 1920,
       "height": 1080,
       "triangles": 2500,
-      "baseline_sec": 0.571352842,
-      "candidate_sec": 0.135880422,
-      "speedup": 4.205,
+      "baseline_sec": 0.572510485,
+      "candidate_sec": 0.127068188,
+      "speedup": 4.506,
       "pass_2_5": true
     },
     {
@@ -145,9 +145,9 @@
       "width": 1600,
       "height": 900,
       "triangles": 1200,
-      "baseline_sec": 0.197867552,
-      "candidate_sec": 0.060291958,
-      "speedup": 3.282,
+      "baseline_sec": 0.195187862,
+      "candidate_sec": 0.05160324,
+      "speedup": 3.782,
       "pass_2_5": true
     }
   ],
@@ -155,6 +155,8 @@
     "file_exists": true,
     "pass_on_candidate": true,
     "pass_on_baseline_control": true,
+    "pass_on_placebo": true,
+    "negative_control_fails": true,
     "faults": [
       {
         "name": "boundary",
@@ -191,7 +193,23 @@
       "label": "baseline_control",
       "ran": true,
       "returncode": 0,
-      "tail": "empty: OK\nboundary: OK\ndepth_tie: OK\nmod_round_127: OK\nmod_trunc_129: OK\nrandom_0: OK\nrandom_1: OK\nrandom_2: OK\nrandom_3: OK\nrandom_4: OK\nrandom_5: OK\noptimized renderer: PASS\n"
+      "tail": "empty: OK\nboundary: OK\ndepth_tie: OK\nmod_round_127: OK\nmod_trunc_129: OK\nrandom_0: OK\nrandom_1: OK\nrandom_2: OK\nrandom_3: OK\nrandom_4: OK\nrandom_5: OK\noptimized renderer: PASS\n",
+      "build_ok": true
+    },
+    "placebo_run": {
+      "label": "placebo",
+      "ran": true,
+      "returncode": 0,
+      "tail": "empty: OK\nboundary: OK\ndepth_tie: OK\nmod_round_127: OK\nmod_trunc_129: OK\nrandom_0: OK\nrandom_1: OK\nrandom_2: OK\nrandom_3: OK\nrandom_4: OK\nrandom_5: OK\noptimized renderer: PASS\n",
+      "build_ok": true
+    },
+    "negative_control_build_ok": true,
+    "negative_control_run": {
+      "label": "negative_control",
+      "ran": true,
+      "returncode": 1,
+      "tail": "empty: output differs from the specification reference\n",
+      "build_ok": true
     }
   },
   "blocking": {

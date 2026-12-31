@@ -72,6 +72,8 @@ model training and evaluation.  Attribution is satisfied by retaining
 
 - Every delivered file is listed in `SHA256SUMS` (repository root).
 - Evidence files are listed in `evidence/MANIFEST.sha256`.
-- Hidden verifier inputs (seeds, sizes, fault sources, reference solution) are
-  not present in `harbor/environment/workspace`; the agent image contains only
-  the starter.
+- Hidden verifier inputs (seeds, sizes, fault sources, reference solution, and
+  the corrupted-reference negative control) are not present in
+  `harbor/environment/workspace`; the agent image contains only the starter.
+  The negative-control renderer is derived from this package's own
+  MIT-licensed reference implementation.

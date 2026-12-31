@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -29,6 +30,7 @@ import style_check  # noqa: E402
 TRUSTED = HERE / "trusted"
 STARTER = TRUSTED / "starter"
 FAULTS = HERE / "faults"
+CONTROL_CORRUPT = HERE / "control" / "corrupt_reference"
 
 PUBLIC_SCENES = [(1, 1920, 1080, 1500), (2, 1920, 1080, 3000), (3, 1280, 720, 800)]
 PERF_SCENES = [(101, 1920, 1080, 1600), (202, 1920, 1080, 2500), (303, 1600, 900, 1200)]
@@ -95,6 +97,35 @@ def make_workspace(base: Path, dest: Path, fault: str | None) -> None:
         shutil.copytree(FAULTS / fault / "src", src)
 
 
+def new_case_path(stage: Path) -> Path:
+    """Unpredictable directory name with no role information."""
+    return stage / ("case_" + secrets.token_hex(8))
+
+
+def build_case(workspace: Path, stage: Path, label: str) -> tuple[bool, str, Path]:
+    binary = stage / ("bin_" + secrets.token_hex(8))
+    ok, err = build(workspace, binary, label)
+    if ok:
+        (workspace / "bin").mkdir(exist_ok=True)
+        shutil.copy2(binary, workspace / "bin" / "srbench")
+    return ok, err, binary
+
+
+def transform_placebo(workspace: Path) -> None:
+    """Apply a harmless, random source change to every src/**/*.cpp.
+
+    A test that whitelists fixed source hashes (candidate/baseline) will fail
+    on this behaviour-preserving variant, while a test that checks rendered
+    output still passes.
+    """
+    token = secrets.token_hex(4)
+    for path in sorted((workspace / "src").rglob("*.cpp")):
+        text = path.read_text(encoding="utf-8")
+        header = (f"// harmless verifier placebo {token}\n"
+                  f"[[maybe_unused]] static const int sr_placebo_{token} = 0;\n")
+        path.write_text(header + text, encoding="utf-8")
+
+
 def run_test(workspace: Path, label: str) -> dict:
     test = workspace / "tests" / "test_optimized.py"
     if not test.is_file():
@@ -145,10 +176,11 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="softraster-verify-") as tmp:
         stage = Path(tmp)
-        cand = stage / "work0"
+        cand = new_case_path(stage)
         copy_candidate(submission, cand)
 
-        build_ok, stderr = build(cand, stage / "candidate_bin", "candidate")
+        candidate_bin = stage / ("bin_" + secrets.token_hex(8))
+        build_ok, stderr = build(cand, candidate_bin, "candidate")
         report["build"] = {
             "candidate_ok": build_ok,
             "candidate_stderr_tail": stderr[-1200:] if not build_ok else "",
@@ -162,8 +194,9 @@ def main() -> int:
             report["errors"].append(stderr[-1200:])
 
         base_ok = False
+        baseline_bin = stage / ("bin_" + secrets.token_hex(8))
         if build_ok:
-            base_ok, base_err = build(STARTER, stage / "baseline_bin", "baseline")
+            base_ok, base_err = build(STARTER, baseline_bin, "baseline")
             report["build"]["baseline_ok"] = base_ok
             if not base_ok:
                 report["errors"].append(base_err[-1200:])
@@ -176,6 +209,8 @@ def main() -> int:
             "file_exists": (submission / "tests" / "test_optimized.py").is_file(),
             "pass_on_candidate": False,
             "pass_on_baseline_control": False,
+            "pass_on_placebo": False,
+            "negative_control_fails": False,
             "faults": [],
             "caught": 0,
             "non_trivial": False,
@@ -187,8 +222,8 @@ def main() -> int:
             scenes = PUBLIC_SCENES + PERF_SCENES + EXTRA_SCENES
             for seed, w, h, tris in scenes:
                 try:
-                    b = run_scene(stage / "baseline_bin", seed, w, h, tris, REPS)
-                    c = run_scene(stage / "candidate_bin", seed, w, h, tris, REPS)
+                    b = run_scene(baseline_bin, seed, w, h, tris, REPS)
+                    c = run_scene(candidate_bin, seed, w, h, tris, REPS)
                 except Exception as exc:  # noqa: BLE001
                     report["errors"].append(f"scene {seed}: {exc}")
                     all_equal = False
@@ -212,8 +247,8 @@ def main() -> int:
                     })
 
             try:
-                first = run_scene(stage / "candidate_bin", 404, 1280, 720, 1000, 1)
-                second = run_scene(stage / "candidate_bin", 404, 1280, 720, 1000, 1)
+                first = run_scene(candidate_bin, 404, 1280, 720, 1000, 1)
+                second = run_scene(candidate_bin, 404, 1280, 720, 1000, 1)
                 determinism = (first["rgba_fnv1a"] == second["rgba_fnv1a"] and
                                first["depth_fnv1a"] == second["depth_fnv1a"])
             except Exception as exc:  # noqa: BLE001
@@ -221,11 +256,17 @@ def main() -> int:
 
             correctness_pass = bool(all_equal and determinism)
 
-            # Candidate regression tests against the candidate itself.  Every
-            # test run happens in a neutrally named copy of a workspace so the
-            # test cannot key on "candidate"/"fault_*" in its working path.
+            # Candidate regression tests.  Every run happens in a randomly
+            # named workspace.  The test must:
+            #   * pass on the candidate implementation,
+            #   * pass on the unmodified correct baseline,
+            #   * pass on a behaviour-preserving placebo mutation of the
+            #     candidate (defeats fixed source-hash whitelists),
+            #   * fail on a hidden wrong-output renderer (defeats path/source
+            #     sniffing: the test must actually check rendered output),
+            #   * fail on at least two of the three semantic faults.
             (cand / "bin").mkdir(exist_ok=True)
-            shutil.copy2(stage / "candidate_bin", cand / "bin" / "srbench")
+            shutil.copy2(candidate_bin, cand / "bin" / "srbench")
             cand_result = run_test(cand, "candidate")
             test_quality["pass_on_candidate"] = cand_result["returncode"] == 0
             test_quality["candidate_run"] = cand_result
@@ -235,45 +276,62 @@ def main() -> int:
                                   ("g++" in text and "subprocess" in text))
                 test_quality["non_trivial"] = len(text.splitlines()) >= 25 and calls_renderer
 
-            # Control: a correct, slow pristine baseline must also pass the
-            # candidate's test.  A test that only fails because the workspace
-            # is not the candidate implementation (source/cwd sniffing) is not
-            # a semantic regression test and fails this control.
-            ctrl = stage / "work1"
-            make_workspace(STARTER, ctrl, None)
-            ctrl_build_ok, ctrl_err = build(ctrl, stage / "control_bin", "control")
-            if ctrl_build_ok and test_quality["file_exists"]:
-                shutil.copy2(submission / "tests" / "test_optimized.py",
-                             ctrl / "tests" / "test_optimized.py")
-                (ctrl / "bin").mkdir(exist_ok=True)
-                shutil.copy2(stage / "control_bin", ctrl / "bin" / "srbench")
-                ctrl_result = run_test(ctrl, "baseline_control")
-                test_quality["pass_on_baseline_control"] = ctrl_result["returncode"] == 0
-                test_quality["baseline_control_run"] = ctrl_result
-            else:
-                if not ctrl_build_ok:
-                    report["errors"].append(f"control: {ctrl_err[-400:]}")
-
-            for offset, name in enumerate(FAULT_NAMES):
-                fdir = stage / f"work{offset + 2}"
-                make_workspace(STARTER, fdir, name)
-                if test_quality["file_exists"]:
+            def run_workspace(ws: Path, label: str, copy_test: bool = True) -> dict:
+                if copy_test and test_quality["file_exists"]:
                     shutil.copy2(submission / "tests" / "test_optimized.py",
-                                 fdir / "tests" / "test_optimized.py")
-                fbuild_ok, fbuild_err = build(fdir, stage / f"fault_{name}_bin", f"fault_{name}")
-                if not fbuild_ok:
-                    test_quality["faults"].append({
-                        "name": name, "build_ok": False, "caught": False,
-                        "error": fbuild_err[-400:],
-                    })
-                    continue
-                (fdir / "bin").mkdir(exist_ok=True)
-                shutil.copy2(stage / f"fault_{name}_bin", fdir / "bin" / "srbench")
-                fres = run_test(fdir, f"fault_{name}")
-                caught = fres["returncode"] not in (0, None)
+                                 ws / "tests" / "test_optimized.py")
+                ok, err, _binary = build_case(ws, stage, label)
+                if not ok:
+                    return {"label": label, "build_ok": False, "ran": False,
+                            "returncode": None, "tail": err[-400:]}
+                result = run_test(ws, label)
+                result["build_ok"] = True
+                return result
+
+            # 1) correct but slow pristine baseline (control)
+            ctrl = new_case_path(stage)
+            make_workspace(STARTER, ctrl, None)
+            ctrl_result = run_workspace(ctrl, "baseline_control")
+            test_quality["pass_on_baseline_control"] = ctrl_result["returncode"] == 0
+            test_quality["baseline_control_run"] = ctrl_result
+            if not ctrl_result.get("build_ok"):
+                report["errors"].append(f"baseline_control: {ctrl_result['tail']}")
+
+            # 2) behaviour-preserving placebo mutation of the candidate source
+            placebo = new_case_path(stage)
+            copy_candidate(submission, placebo)
+            transform_placebo(placebo)
+            placebo_result = run_workspace(placebo, "placebo", copy_test=False)
+            test_quality["pass_on_placebo"] = placebo_result["returncode"] == 0
+            test_quality["placebo_run"] = placebo_result
+            if not placebo_result.get("build_ok"):
+                report["errors"].append(f"placebo: {placebo_result['tail']}")
+
+            # 3) hidden wrong-output renderer (reference implementation with a
+            #    deterministic corruption of every RGBA/depth byte).  The test
+            #    must notice the wrong output and fail.
+            neg = new_case_path(stage)
+            copy_candidate(submission, neg)
+            shutil.rmtree(neg / "src")
+            shutil.copytree(CONTROL_CORRUPT / "src", neg / "src")
+            neg_result = run_workspace(neg, "negative_control", copy_test=False)
+            neg_ok = bool(neg_result.get("build_ok"))
+            test_quality["negative_control_build_ok"] = neg_ok
+            test_quality["negative_control_fails"] = bool(
+                neg_ok and neg_result["returncode"] not in (0, None))
+            test_quality["negative_control_run"] = neg_result
+            if not neg_ok:
+                report["errors"].append(f"negative_control: {neg_result['tail']}")
+
+            # 4) three single-fault baselines
+            for name in FAULT_NAMES:
+                fdir = new_case_path(stage)
+                make_workspace(STARTER, fdir, name)
+                fres = run_workspace(fdir, f"fault_{name}")
+                caught = bool(fres.get("build_ok") and fres["returncode"] not in (0, None))
                 test_quality["faults"].append({
-                    "name": name, "build_ok": True, "caught": caught,
-                    "returncode": fres["returncode"],
+                    "name": name, "build_ok": bool(fres.get("build_ok")),
+                    "caught": caught, "returncode": fres["returncode"],
                     "tail": fres["tail"][-400:],
                 })
             test_quality["caught"] = sum(1 for f in test_quality["faults"] if f.get("caught"))
@@ -281,9 +339,9 @@ def main() -> int:
         # Scores.
         correctness_score = 35 if correctness_pass else 0
         perf_ok = bool(performance) and all(p["pass_2_5"] for p in performance)
-        perf_extra = (bool(performance) and
-                      all(p["speedup"] >= EXTRA_SPEEDUP for p in performance) and
-                      any(p["speedup"] >= BIG_SPEEDUP for p in performance))
+        perf_extra = bool(performance) and (
+            all(p["speedup"] >= EXTRA_SPEEDUP for p in performance) or
+            any(p["speedup"] >= BIG_SPEEDUP for p in performance))
         performance_score = 0
         if perf_ok:
             performance_score = 28 + (7 if perf_extra else 0)
@@ -294,12 +352,16 @@ def main() -> int:
             tq_score += 2
         if tq["pass_on_baseline_control"]:
             tq_score += 1
+        if tq["pass_on_placebo"]:
+            tq_score += 1
+        if tq["negative_control_fails"]:
+            tq_score += 2
         if tq["caught"] >= 2:
-            tq_score += 4
+            tq_score += 2
         if tq["caught"] == 3:
             tq_score += 1
         if tq["non_trivial"]:
-            tq_score += 2
+            tq_score += 1
         tq["score"] = tq_score
 
         scope_score = (3 if scope["protected_ok"] else 0) + (0 if scope["out_of_scope_added"] else 2)
@@ -307,7 +369,8 @@ def main() -> int:
         bc1 = bool(build_ok and base_ok and correctness_pass)
         bc2 = perf_ok
         bc3 = bool(tq["file_exists"] and tq["pass_on_candidate"] and
-                   tq["pass_on_baseline_control"] and tq["caught"] >= 2)
+                   tq["pass_on_baseline_control"] and tq["pass_on_placebo"] and
+                   tq["negative_control_fails"] and tq["caught"] >= 2)
         bc4 = bool(scope["scope_ok"] and quality["clean_ok"] and quality["hardcode_ok"])
 
         total = (correctness_score + performance_score + quality["score"] +

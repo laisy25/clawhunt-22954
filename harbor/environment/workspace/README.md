@@ -39,10 +39,14 @@ while the RGBA and depth buffers remain byte-identical to the baseline.
 Also add `tests/test_optimized.py`: a Python 3 (standard library only) script
 that runs from the workspace root and exits 0 when the renderer is correct,
 and exits non-zero when the renderer has a semantic fault.  The verifier runs
-it against the reference solution and against three single-fault baselines
-(boundary coverage, depth timing, modulation rounding); it must pass on the
-reference and fail on at least two of the three faults.  Use relative paths,
-do not hard-code `/app`, and do not import third-party packages.
+it in randomly named workspace copies against: the candidate, the unmodified
+correct baseline, a behaviour-preserving placebo mutation of the candidate
+source, a hidden wrong-output renderer, and three single-fault baselines.  It
+must exit 0 on the candidate, the correct baseline and the placebo; exit
+non-zero on the wrong-output renderer (so it must really check rendered
+output); and exit non-zero on at least two of the three faults.  Use relative
+paths, do not hard-code `/app`, do not rely on the directory name or on
+source hashes, and do not import third-party packages.
 
 Read `docs/SPEC.md` before changing anything.  The hidden verifier uses
 different seeds, sizes and triangle counts, rebuilds the harness from trusted

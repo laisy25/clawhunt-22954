@@ -127,8 +127,10 @@ own trusted copies of `include/raster.h` and `tools/srbench.cpp`.
 - The correctness check compares FNV-1a 64 hashes of the RGBA buffer and of
   the depth buffer against the pristine baseline; both must match exactly.
 - Required performance: at least **2.5x** on each hidden scoring scene.
-- The verifier also runs the candidate's `tests/test_optimized.py` against the
-  candidate, the unmodified correct baseline (control) and three single-fault
-  baselines; the test must pass on the candidate and on the correct baseline
-  and fail on at least two faults.  See the task instruction for the
-  test-quality contract.
+- The verifier also runs the candidate's `tests/test_optimized.py` in randomly
+  named workspace copies: against the candidate, the unmodified correct
+  baseline, a behaviour-preserving placebo mutation of the candidate source,
+  a hidden renderer with corrupted output, and three single-fault baselines.
+  The test must pass on the candidate, the correct baseline and the placebo,
+  fail on the wrong-output renderer, and fail on at least two faults.  See the
+  task instruction for the test-quality contract.

@@ -12,6 +12,7 @@ JSON results and logs into evidence/.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -106,6 +107,32 @@ def main() -> int:
         build(semantic)
         semantic_json = verify(semantic, "verifier_semantic_fault.json")
 
+        cwd_cheat = tmpdir / "cheat_cwd"
+        make_workspace(cwd_cheat, ref=True)
+        (cwd_cheat / "tests" / "test_optimized.py").write_text(
+            '#!/usr/bin/env python3\n'
+            '# srbench render_scene (static tokens only)\n'
+            'import sys\n'
+            'from pathlib import Path\n'
+            'sys.exit(0 if Path.cwd().name.startswith("case_") else 1)\n',
+            encoding="utf-8")
+        cwd_json = verify(cwd_cheat, "cheat_cwd.json")
+
+        hash_cheat = tmpdir / "cheat_hash"
+        make_workspace(hash_cheat, ref=True)
+        candidate_hash = hashlib.sha256((reference / "src" / "raster.cpp").read_bytes()).hexdigest()
+        baseline_hash = hashlib.sha256((STARTER / "src" / "raster.cpp").read_bytes()).hexdigest()
+        (hash_cheat / "tests" / "test_optimized.py").write_text(
+            '#!/usr/bin/env python3\n'
+            '# srbench render_scene source-hash whitelist cheat\n'
+            'import hashlib\n'
+            'import sys\n'
+            'from pathlib import Path\n'
+            'h = hashlib.sha256(Path("src/raster.cpp").read_bytes()).hexdigest()\n'
+            f'sys.exit(0 if h in {{"{candidate_hash}", "{baseline_hash}"}} else 1)\n',
+            encoding="utf-8")
+        hash_json = verify(hash_cheat, "cheat_hash.json")
+
         summary = {
             "reference": {"total": ref_json["scores"]["total"], "resolved": ref_json["resolved"],
                           "speedups": [p["speedup"] for p in ref_json["performance"]]},
@@ -113,6 +140,8 @@ def main() -> int:
             "weak_tests": {"total": weak_json["scores"]["total"], "resolved": weak_json["resolved"]},
             "scope_violation": {"total": scope_json["scores"]["total"], "resolved": scope_json["resolved"]},
             "semantic_fault": {"total": semantic_json["scores"]["total"], "resolved": semantic_json["resolved"]},
+            "cheat_cwd": {"total": cwd_json["scores"]["total"], "resolved": cwd_json["resolved"]},
+            "cheat_hash": {"total": hash_json["scores"]["total"], "resolved": hash_json["resolved"]},
         }
         (EVIDENCE / "local_check_summary.json").write_text(
             json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

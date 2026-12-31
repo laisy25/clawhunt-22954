@@ -49,9 +49,9 @@ The agent's report (`evidence/model_trial/report.md`) describes:
 | Dimension | Score |
 | --- | --- |
 | Correctness (public + hidden, RGBA + depth, determinism) | 35 / 35 |
-| Performance (hidden scenes 3.91x, 4.21x, 3.28x) | 35 / 35 |
+| Performance (hidden scenes 3.65x, 4.51x, 3.78x) | 35 / 35 |
 | Code quality (0 warnings, no forbidden calls, no embedded expectations) | 10 / 10 |
-| Test quality (passes candidate and correct baseline control, catches 3/3 faults) | 10 / 10 |
+| Test quality (passes candidate, correct baseline and placebo; fails wrong-output control; catches 3/3 faults) | 10 / 10 |
 | Scope of change | 5 / 5 |
 | Code style | 5 / 5 |
 | **Total** | **100 / 100** |
@@ -63,9 +63,9 @@ verifier reported `network_interfaces = ["lo"]` for the scoring container.
 
 ## Starter drift (disclosed)
 
-The trial workspace was created before two non-behavioural updates to the
-starter.  The model did not touch either protected file; before the final
-scoring run both were replaced with the final starter versions so the
+The trial workspace was created before several non-behavioural updates to the
+starter.  The model did not touch any protected file; before the final scoring
+run the protected files were replaced with the final starter versions so the
 protected-file hashes matched:
 
 1. `tests/check_public.py`: the recorded baseline timings were refreshed
@@ -73,20 +73,26 @@ protected-file hashes matched:
    expected hashes are unchanged).
    - before: `ece0ee0c7d77759d52ba868ac4fb141eda9baf724e866436b2205c3b8389fa52`
    - after:  `974324154b74341f54ffae19b757fec4605cde58e858e58c394370225336b9a0`
-2. `docs/SPEC.md`: the measurement section gained one sentence stating that
-   the candidate's test must also pass on the unmodified correct baseline
-   (the control added to BC-3 after the review).  Output semantics are
-   unchanged.
-   - before: `c453a16e40d78439a72739e845aa78f3cf820117e595c219aa21e09b24b98268`
-   - after:  `b97c23549f65959411f5b951d37e11fb348748eefeab0280f04d1b48571c992a`
+2. `docs/SPEC.md`: the measurement section was extended twice to describe the
+   test-quality controls added after review (baseline control, then the
+   placebo / wrong-output control).  Output semantics are unchanged.
+   - first before:  `c453a16e40d78439a72739e845aa78f3cf820117e595c219aa21e09b24b98268`
+   - first after / second before: `b97c23549f65959411f5b951d37e11fb348748eefeab0280f04d1b48571c992a`
+   - final after: `c7af1a747984dbb9df9d15597c75c9ed38435a643a5825170d0c379af5b56840`
+3. `README.md`: the test-contract paragraph was updated to the same final
+   contract.
+   - before: `8267817b1ba7fd904dab8a22e109e68e88a743ac51241e5b6b22ae63a4f9adba`
+   - after:  `6cfbdd465ca51740fbc7095010c1dbc51df811462bbd670d2e429e9f261fcac1`
 
 The model's `src/raster.cpp` and `tests/test_optimized.py` were not changed.
 Scoring history: 95/100 (BC-4 only, `check_public.py` drift), then 100/100
-after that file was refreshed (before the control gate existed), then 97/100
-(BC-4 only, `SPEC.md` drift) after the control gate was added, and finally
-**100/100, resolved=true** after both starter files were refreshed.  The
-verified trial submission is the diff in `evidence/model_trial/submission.diff`
-(`src/raster.cpp` + new `tests/test_optimized.py` only).
+after that file was refreshed (before the control gates existed), then 97/100
+(BC-4 only, `SPEC.md` drift), then 100/100 after the baseline control, and
+**100/100, resolved=true** after the final placebo / wrong-output controls
+(`pass_on_placebo=true`, `negative_control_fails=true`, 3/3 faults).  The
+verified trial submission is the diff in
+`evidence/model_trial/submission.diff` (`src/raster.cpp` + new
+`tests/test_optimized.py` only).
 
 ## Note on the agent's own fault descriptions
 
