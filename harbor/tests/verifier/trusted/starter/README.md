@@ -47,14 +47,15 @@ and exits non-zero when the renderer has a semantic fault.  The verifier runs
 it in randomly named, short-lived workspace copies, in random order, with
 shared `/tmp` pruned between runs, against: the candidate, the unmodified
 correct baseline, a behaviour-preserving placebo mutation of the candidate
-source, a hidden wrong-output control (candidate source unchanged; only the
-trusted runtime library `bin/libsoftraster.so` corrupts every RGBA/depth
-byte), and three single-fault baselines.  It must exit 0 on the candidate,
-the correct baseline and the placebo; exit non-zero on the wrong-output
-control (so it must really check rendered output — source hashes are
-identical there); and exit non-zero on at least two of the three faults.
-Each run must show at least one real `render_scene()` call (the protected
-wrapper logs a random nonce); tests must not reference or call
+source, a hidden correct reference implementation, three single-fault variants
+of that hidden reference, and three single-fault baselines.  It must exit 0 on
+the candidate, the correct baseline, the placebo and the hidden correct
+reference; exit non-zero on at least two of the hidden reference faults and on
+at least two of the baseline faults.  The hidden reference has no
+candidate-known source hash, so source-identity checks cannot pass it while
+rejecting its faults: the test must compare rendered output (or implement the
+specification).  Each run must show at least one real `render_scene()` call
+(the protected wrapper logs a random nonce); tests must not reference or call
 `softraster_render_impl` directly.  Use relative paths, do not hard-code
 `/app`, do not rely on the directory name, source hashes or cross-run state,
 and do not import third-party packages.

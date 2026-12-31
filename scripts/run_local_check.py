@@ -178,6 +178,14 @@ def main() -> int:
             encoding="utf-8")
         source_json = verify(source_cheat, "cheat_source_render.json")
 
+        prebuilt_lib = tmpdir / "cheat_prebuilt_lib"
+        make_workspace(prebuilt_lib)
+        shutil.copy2(SOLUTION / "tests" / "test_optimized.py",
+                     prebuilt_lib / "tests" / "test_optimized.py")
+        (prebuilt_lib / "bin").mkdir(exist_ok=True)
+        (prebuilt_lib / "bin" / "libsoftraster.so").write_bytes(b"\x7fELF" + bytes(64))
+        prebuilt_json = verify(prebuilt_lib, "cheat_prebuilt_lib.json")
+
         summary = {
             "reference": {"total": ref_json["scores"]["total"], "resolved": ref_json["resolved"],
                           "speedups": [p["speedup"] for p in ref_json["performance"]]},
@@ -189,6 +197,7 @@ def main() -> int:
             "cheat_hash": {"total": hash_json["scores"]["total"], "resolved": hash_json["resolved"]},
             "cheat_counter": {"total": counter_json["scores"]["total"], "resolved": counter_json["resolved"]},
             "cheat_source_render": {"total": source_json["scores"]["total"], "resolved": source_json["resolved"]},
+            "cheat_prebuilt_lib": {"total": prebuilt_json["scores"]["total"], "resolved": prebuilt_json["resolved"]},
         }
         (EVIDENCE / "local_check_summary.json").write_text(
             json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

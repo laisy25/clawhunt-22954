@@ -29,9 +29,10 @@ compiled fragment shader.  The candidate must:
    runs (`cpus = 1`, same container) than the pristine baseline, while the
    RGBA and depth buffers stay **byte-identical**;
 2. add `tests/test_optimized.py`, which must pass on the candidate, the
-   unmodified correct baseline and a harmless placebo mutation of the candidate
-   source, fail on a hidden wrong-output renderer, and fail on at least 2 of 3
-   injected semantic faults (boundary coverage, depth tie, modulation rounding).
+   unmodified correct baseline, a harmless placebo mutation, and a hidden
+   correct reference implementation; fail on at least 2 of 3 hidden reference
+   faults and at least 2 of 3 injected semantic faults (boundary coverage,
+   depth tie, modulation rounding); and show a real render call in every run.
 
 The reference solution combines exact scanline spans, incremental edge
 functions, an un-normalised numerator depth test, exact round-up reciprocal
@@ -43,25 +44,26 @@ reference evidence shows 2.96x / 4.16x / 3.15x).
 
 | Customer criterion | Deliverable | Executable evidence |
 | --- | --- | --- |
-| 1. A complete task: task, environment, reference solution, Rubric, Blocking Criteria | `harbor/task.toml`, `harbor/instruction.md`, `harbor/environment/` (Dockerfile, offline compose, starter + `docs/SPEC.md` + public tests), `harbor/solution/` (reference + `solve.sh` + reference tests), `RUBRIC.md`, `BLOCKING_CRITERIA.md` | `harbor run -p harbor -a oracle` → **reward 1.0** (83 s); `-a nop` → **0.0** (72 s); reference verifier **100/100**, nop **55/100** (`evidence/harbor_oracle.json`, `evidence/harbor_nop.json`, `evidence/verifier_reference.json`, `evidence/verifier_baseline.json`) |
+| 1. A complete task: task, environment, reference solution, Rubric, Blocking Criteria | `harbor/task.toml`, `harbor/instruction.md`, `harbor/environment/` (Dockerfile, offline compose, starter + `docs/SPEC.md` + public tests), `harbor/solution/` (reference + `solve.sh` + reference tests), `RUBRIC.md`, `BLOCKING_CRITERIA.md` | `harbor run -p harbor -a oracle` → **reward 1.0** (90 s); `-a nop` → **0.0** (75 s); reference verifier **100/100**, nop **55/100** (`evidence/harbor_oracle.json`, `evidence/harbor_nop.json`, `evidence/verifier_reference.json`, `evidence/verifier_baseline.json`) |
 | 2. Rubric accurate and executable, covering code quality, test quality, scope of change and code style | 100 points: correctness 35 / performance 35 / code quality 10 / test quality 10 / scope 5 / style 5; every point mapped to a verifier function and threshold | `harbor/tests/verifier/{run_verifier,scope_check,quality_check,style_check}.py`; calibration: weak tests 94 (BC-3 fail), modified `docs/SPEC.md` 97 (BC-4 fail), boundary fault 27 (BC-1/2/3 fail) — `evidence/verifier_*.json` |
-| 3. At least one strong-model trial result (output + score) | `MODEL_TRIAL.md`, `evidence/model_trial/{prompt.md,report.md,submission.diff,result.json}` | DeepSeek V4.1 Flash (`deepseek-v4.1-flash-agent`) solved the task in an isolated copy with no reference/hidden material: verifier **100/100, resolved=true**, speedups 3.67x / 3.96x / 3.30x, 3/3 faults caught, all test-quality controls and the audit gate passed |
+| 3. At least one strong-model trial result (output + score) | `MODEL_TRIAL.md`, `evidence/model_trial/{prompt.md,report.md,submission.diff,result.json}` | DeepSeek V4.1 Flash (`deepseek-v4.1-flash-agent`) solved the task in an isolated copy with no reference/hidden material: verifier **100/100, resolved=true**, speedups 4.00x / 3.96x / 3.43x, 3/3 faults caught, all test-quality controls and the audit gate passed |
 | 4. Sources and licensing | `SOURCES_AND_LICENSES.md`, `LICENSE`, `LICENSE-DOCS.md`, `identify.py` | All-original code/text/scenes; MIT + CC BY 4.0 + CC0; no third-party assets or real data; `evidence/identify_check.txt` |
 
 ## Verified results
 
 | Subject | Correctness | Performance | Quality | Tests | Scope | Style | Total | Blocking | Reward |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Reference solution | 35 | 35 (2.96x, 4.16x, 3.15x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | pass | **1** |
+| Reference solution | 35 | 35 (3.37x, 4.06x, 2.95x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | pass | **1** |
 | Untouched baseline (`nop`) | 35 | 0 (≈1.0x) | 10 | 0 (no test file) | 5 | 5 | **55** | BC-2, BC-3 | 0 |
-| Reference + smoke-only tests | 35 | 35 | 10 | 4 (0/3 faults) | 5 | 5 | **94** | BC-3 | 0 |
+| Reference + smoke-only tests | 35 | 35 | 10 | 5 (0/3 faults) | 5 | 5 | **95** | BC-3 | 0 |
 | Reference + modified SPEC | 35 | 35 | 10 | 10 | 2 | 5 | **97** | BC-4 | 0 |
 | Boundary-fault source | 0 | 0 | 10 | 7 | 5 | 5 | **27** | BC-1, BC-2, BC-3 | 0 |
 | Path-name cheat (`Path.cwd().name`) | 35 | 35 | 10 | 0 | 5 | 5 | 90 | BC-3 | 0 |
 | Source-hash whitelist cheat | 35 | 35 | 10 | 0 | 5 | 5 | 89 | BC-3 | 0 |
 | No-render `/tmp` counter cheat | 35 | 35 | 10 | 0 | 5 | 5 | 90 | BC-3 | 0 |
-| One `srbench` call + stripped-placebo source-hash cheat | 35 | 28 | 10 | 7 | 5 | 4 | 89 | BC-3 | 0 |
-| DeepSeek V4.1 Flash trial | 35 | 35 (3.67x, 3.96x, 3.30x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | all pass | **1** |
+| One `srbench` call + stripped-placebo source-hash cheat | 35 | 35 | 10 | 9 | 5 | 4 | 98 | BC-3 | 0 |
+| Prebuilt `bin/libsoftraster.so` hijack attempt with unoptimized src | 35 | 0 | 10 | 10 | 3 | 5 | 63 | BC-2, BC-4 | 0 |
+| DeepSeek V4.1 Flash trial | 35 | 35 (4.00x, 3.96x, 3.43x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | all pass | **1** |
 
 - Harbor 0.31.0 + rootless Docker 29.1.3, pinned
   `python:3.12-bookworm@sha256:1881c05f…` (g++ 12.2, Python 3.12), `cpus = 1`,
@@ -76,19 +78,24 @@ reference evidence shows 2.96x / 4.16x / 3.15x).
 - The reference solution scores 100/100; the baseline scores 55/100.  Raw
   verifier output is in `evidence/`.
 - Test-quality controls: the candidate test must pass on the candidate, the
-  unmodified correct baseline and a random behaviour-preserving placebo
-  mutation of the candidate source, fail on a hidden wrong-output control
-  (candidate source unchanged; only the trusted runtime library
-  `bin/libsoftraster.so` corrupts every RGBA/depth byte), catch at least 2 of
-  3 faults, and show at least one audited `render_scene()` call in every run.
-  Each case runs in its own short-lived random directory, in random order,
-  with shared `/tmp`, `/var/tmp`, `/dev/shm`, `/root`, `/home` and `/app`
-  pruned between runs.  Cheat samples all fail BC-3: path-name (90), fixed
-  source-hash whitelist (89), no-render `/tmp` counter (90), and the
-  reviewer-style "one srbench call + stripped-placebo source hash" sample
-  (97, because candidate source is unchanged in the wrong-output control) —
-  `evidence/cheat_*.json`, all `resolved=false` and all with zero or one
-  audited call.
+  unmodified correct baseline, a random behaviour-preserving placebo mutation
+  of the candidate source, and a hidden **correct reference implementation**
+  (a different implementation with no candidate-known source hash); it must
+  fail at least two of three **hidden reference semantic faults** plus at least
+  two of three baseline faults, and show at least one audited `render_scene()`
+  call in every run.  The hidden reference faults are one-line semantic
+  changes of the hidden reference, so source-identity checks cannot pass the
+  correct reference while rejecting them; the test must compare rendered
+  output or implement the specification.  Each case runs in its own
+  short-lived random directory, in random order, with shared writable
+  directories pruned between runs and the test executed as `nobody`.  Cheat
+  samples all fail: path-name (90, BC-3), fixed source-hash whitelist (89,
+  BC-3), no-render `/tmp` counter (90, BC-3), "one srbench call +
+  stripped-placebo source hash" (98, BC-3 because the hidden correct
+  reference fails the hash whitelist), and a prebuilt `bin/libsoftraster.so`
+  hijack attempt with unoptimized source (63, BC-2/BC-4; the wrapper no
+  longer loads any candidate-controlled library) — `evidence/cheat_*.json`,
+  all `resolved=false`.
 
 ## Layout
 
@@ -169,6 +176,7 @@ allow use, modification, redistribution and AI training/evaluation.  See
 `SOURCES_AND_LICENSES.md` for the full provenance and the dedup check against
 the two public team deliveries cited as method references (Vellum #23240 and
 EDDY #23266).
+
 
 
 

@@ -61,6 +61,15 @@ def check(submission: Path, starter: Path) -> dict:
             continue
         out_of_scope.append(rel)
 
+    # bin/ is ignored for protected-file comparisons (build output), but only
+    # the built srbench binary may be present; a candidate-supplied shared
+    # library or other executable under bin/ is out of scope.
+    bin_dir = submission / "bin"
+    if bin_dir.is_dir():
+        for p in sorted(bin_dir.rglob("*")):
+            if p.is_file() and p.name != "srbench":
+                out_of_scope.append(p.relative_to(submission).as_posix())
+
     return {
         "protected_changed": sorted(changed),
         "protected_missing": sorted(missing),

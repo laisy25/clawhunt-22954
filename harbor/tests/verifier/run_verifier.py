@@ -11,8 +11,10 @@ Writes reward.txt (1 or 0) and a detailed rubric.json.
 from __future__ import annotations
 
 import argparse
+import grp
 import json
 import os
+import pwd
 import secrets
 import shutil
 import subprocess
@@ -30,7 +32,7 @@ import style_check  # noqa: E402
 TRUSTED = HERE / "trusted"
 STARTER = TRUSTED / "starter"
 FAULTS = HERE / "faults"
-CONTROL_EXPORT = HERE / "control" / "impl_export_corrupt.cpp"
+CONTROL_REFERENCE = HERE / "control" / "reference" / "src" / "raster.cpp"
 
 PUBLIC_SCENES = [(1, 1920, 1080, 1500), (2, 1920, 1080, 3000), (3, 1280, 720, 800)]
 PERF_SCENES = [(101, 1920, 1080, 1600), (202, 1920, 1080, 2500), (303, 1600, 900, 1200)]
@@ -45,10 +47,10 @@ IGNORE = shutil.ignore_patterns(".git", "bin", "__pycache__", "*.pyc")
 
 
 def run(cmd: list[str], cwd: Path | None = None, timeout: int = 300,
-        env: dict | None = None) -> subprocess.CompletedProcess:
+        env: dict | None = None, **kwargs) -> subprocess.CompletedProcess:
     return subprocess.run(
         cmd, cwd=str(cwd) if cwd else None, capture_output=True, text=True,
-        timeout=timeout, env=env,
+        timeout=timeout, env=env, **kwargs,
     )
 
 
@@ -73,7 +75,11 @@ def build(src_root: Path, binary: Path, label: str) -> tuple[bool, str]:
 
 
 def run_scene(binary: Path, seed: int, w: int, h: int, tris: int, reps: int) -> dict:
-    proc = run([str(binary), str(seed), str(w), str(h), str(tris), str(reps)], timeout=300)
+    env = dict(os.environ)
+    for key in ("SOFTRaster_AUDIT_PATH", "SOFTRaster_AUDIT_NONCE"):
+        env.pop(key, None)
+    proc = run([str(binary), str(seed), str(w), str(h), str(tris), str(reps)],
+               cwd=binary.parent, timeout=300, env=env)
     if proc.returncode != 0:
         raise RuntimeError(f"{binary.name} seed {seed} exited {proc.returncode}: {proc.stderr[-400:]}")
     return json.loads(proc.stdout.strip().splitlines()[-1])
@@ -103,37 +109,44 @@ def new_case_path(stage: Path) -> Path:
     return stage / ("case_" + secrets.token_hex(8))
 
 
-def build_library(workspace: Path, library: Path, corrupt: bool) -> tuple[bool, str]:
-    srcs = [
-        str(p) for p in (workspace / "src").rglob("*")
-        if p.is_file() and p.suffix in SOURCE_SUFFIXES and p.name != "render_api.cpp"
-    ]
-    export = CONTROL_EXPORT if corrupt else (STARTER / "tools" / "impl_export.cpp")
-    cmd = [
-        "g++", "-O2", "-std=c++17", "-shared", "-fPIC",
-        "-I", str(STARTER / "include"), "-I", str(workspace / "src"),
-        "-o", str(library), *srcs, str(export),
-    ]
-    try:
-        proc = run(cmd, timeout=300)
-    except subprocess.TimeoutExpired:
-        return False, "runtime library build timed out"
-    if proc.returncode != 0:
-        return False, f"runtime library build failed\n{proc.stdout[-1000:]}\n{proc.stderr[-1500:]}"
-    return True, proc.stderr
-
-
-def build_case(workspace: Path, stage: Path, label: str, corrupt: bool = False) -> tuple[bool, str, Path]:
+def build_case(workspace: Path, stage: Path, label: str) -> tuple[bool, str, Path]:
     binary = stage / ("bin_" + secrets.token_hex(8))
     ok, err = build(workspace, binary, label)
     if not ok:
         return ok, err, binary
     (workspace / "bin").mkdir(exist_ok=True)
     shutil.copy2(binary, workspace / "bin" / "srbench")
-    lib_ok, lib_err = build_library(workspace, workspace / "bin" / "libsoftraster.so", corrupt)
-    if not lib_ok:
-        return False, f"{label}: {lib_err}", binary
     return True, err, binary
+
+
+REFERENCE_FAULT_PATCHES = {
+    "modulate_rounding": (
+        "v[(c << 8) | t] = static_cast<uint8_t>((c * t + 127) / 255);",
+        "v[(c << 8) | t] = static_cast<uint8_t>((c * t + 126) / 255);",
+    ),
+    "texture_wrap": (
+        "((static_cast<size_t>(v & 255) << 8) |",
+        "((static_cast<size_t>(v & 127) << 8) |",
+    ),
+    "green_from_red": (
+        "const int g =\n                                g_const ? static_cast<int>(a.g)\n"
+        "                                        : static_cast<int>(\n"
+        "                                              dv(static_cast<uint64_t>(cgn)));",
+        "const int g =\n                                g_const ? static_cast<int>(a.r)\n"
+        "                                        : static_cast<int>(\n"
+        "                                              dv(static_cast<uint64_t>(crn)));",
+    ),
+}
+
+
+def make_reference_fault(name: str) -> str:
+    text = CONTROL_REFERENCE.read_text(encoding="utf-8")
+    old, new = REFERENCE_FAULT_PATCHES[name]
+    if old not in text:
+        raise RuntimeError(f"reference fault patch not applicable: {name}")
+    if name == "texture_wrap":
+        return text.replace(old, new)  # both wrap sites
+    return text.replace(old, new, 1)
 
 
 PLACEBO_CODE_SUFFIXES = {".cpp", ".cc", ".cxx"}
@@ -172,6 +185,30 @@ def count_nonce(path: Path, nonce: str) -> int:
     return sum(1 for line in text.splitlines() if line.strip() == nonce)
 
 
+def _sandbox_ids() -> tuple[int, int] | None:
+    if os.geteuid() != 0:
+        return None
+    try:
+        uid = pwd.getpwnam("nobody").pw_uid
+    except KeyError:
+        return None
+    try:
+        gid = grp.getgrnam("nogroup").gr_gid
+    except KeyError:
+        gid = pwd.getpwnam("nobody").pw_gid
+    return uid, gid
+
+
+def _chown_tree(root: Path, uid: int, gid: int) -> None:
+    os.chown(root, uid, gid)
+    for dirpath, dirnames, filenames in os.walk(root):
+        for name in dirnames + filenames:
+            try:
+                os.chown(os.path.join(dirpath, name), uid, gid)
+            except OSError:
+                pass
+
+
 def run_test(workspace: Path, label: str, audit_path: Path | None = None,
              nonce: str | None = None) -> dict:
     test = workspace / "tests" / "test_optimized.py"
@@ -183,8 +220,30 @@ def run_test(workspace: Path, label: str, audit_path: Path | None = None,
     if audit_path is not None and nonce:
         env["SOFTRaster_AUDIT_PATH"] = str(audit_path)
         env["SOFTRaster_AUDIT_NONCE"] = nonce
+        try:
+            audit_path.write_text("", encoding="utf-8")
+            os.chmod(audit_path, 0o666)
+        except OSError:
+            pass
+    ids = _sandbox_ids()
+    run_kwargs: dict = {}
+    if ids is not None:
+        uid, gid = ids
+        try:
+            os.chmod(workspace.parent, 0o755)
+            _chown_tree(workspace, uid, gid)
+            sandbox = workspace.parent / "sandbox"
+            sandbox.mkdir(exist_ok=True)
+            os.chown(sandbox, uid, gid)
+            os.chmod(sandbox, 0o700)
+            env["HOME"] = str(sandbox)
+            env["TMPDIR"] = str(sandbox)
+            run_kwargs = {"user": uid, "group": gid}
+        except OSError:
+            run_kwargs = {}
     try:
-        proc = run([sys.executable, "tests/test_optimized.py"], cwd=workspace, timeout=300, env=env)
+        proc = run([sys.executable, "tests/test_optimized.py"], cwd=workspace,
+                   timeout=300, env=env, **run_kwargs)
     except subprocess.TimeoutExpired:
         return {"label": label, "ran": True, "returncode": None,
                 "tail": "timed out", "audit_calls": 0}
@@ -301,7 +360,9 @@ def main() -> int:
             "pass_on_candidate": False,
             "pass_on_baseline_control": False,
             "pass_on_placebo": False,
-            "negative_control_fails": False,
+            "pass_on_reference": False,
+            "reference_faults": [],
+            "reference_faults_failed": 0,
             "calls_impl_directly": False,
             "faults": [],
             "caught": 0,
@@ -362,7 +423,8 @@ def main() -> int:
             else:
                 test_quality["calls_impl_directly"] = False
 
-            def run_case(kind: str, label: str, fault: str | None = None) -> dict:
+            def run_case(kind: str, label: str, fault: str | None = None,
+                         reference_fault: str | None = None) -> dict:
                 with tempfile.TemporaryDirectory(prefix="sr_case_") as case_tmp:
                     root = Path(case_tmp)
                     ws = root / "ws"
@@ -376,16 +438,25 @@ def main() -> int:
                     elif kind == "placebo":
                         copy_candidate(submission, ws)
                         transform_placebo(ws)
-                    elif kind == "negative":
-                        # Candidate source stays unchanged; only the trusted
-                        # runtime library differs (corrupted export).
-                        copy_candidate(submission, ws)
+                    elif kind == "reference":
+                        make_workspace(STARTER, ws, None)
+                        shutil.copy2(CONTROL_REFERENCE, ws / "src" / "raster.cpp")
+                        if test_quality["file_exists"]:
+                            shutil.copy2(submission / "tests" / "test_optimized.py",
+                                         ws / "tests" / "test_optimized.py")
+                    elif kind == "reference_fault":
+                        make_workspace(STARTER, ws, None)
+                        (ws / "src" / "raster.cpp").write_text(
+                            make_reference_fault(reference_fault or ""), encoding="utf-8")
+                        if test_quality["file_exists"]:
+                            shutil.copy2(submission / "tests" / "test_optimized.py",
+                                         ws / "tests" / "test_optimized.py")
                     elif kind == "fault":
                         make_workspace(STARTER, ws, fault)
                         if test_quality["file_exists"]:
                             shutil.copy2(submission / "tests" / "test_optimized.py",
                                          ws / "tests" / "test_optimized.py")
-                    ok, err, _ = build_case(ws, root, label, corrupt=(kind == "negative"))
+                    ok, err, _ = build_case(ws, root, label)
                     if not ok:
                         return {"label": label, "build_ok": False, "ran": False,
                                 "returncode": None, "tail": err[-400:], "audit_calls": 0}
@@ -397,17 +468,20 @@ def main() -> int:
 
             before = snapshot_dirs()
             jobs = [
-                ("candidate", "candidate", None),
-                ("baseline", "baseline_control", None),
-                ("placebo", "placebo", None),
-                ("negative", "negative_control", None),
+                ("candidate", "candidate", None, None),
+                ("baseline", "baseline_control", None, None),
+                ("placebo", "placebo", None, None),
+                ("reference", "reference_control", None, None),
+                ("reference_fault", "reference_fault_modulate", None, "modulate_rounding"),
+                ("reference_fault", "reference_fault_wrap", None, "texture_wrap"),
+                ("reference_fault", "reference_fault_green", None, "green_from_red"),
             ]
-            jobs += [("fault", f"fault_{n}", n) for n in FAULT_NAMES]
+            jobs += [("fault", f"fault_{n}", n, None) for n in FAULT_NAMES]
             secrets.SystemRandom().shuffle(jobs)
-            test_quality["execution_order"] = [label for _, label, _ in jobs]
+            test_quality["execution_order"] = [label for _, label, _, _ in jobs]
             results: dict[str, dict] = {}
-            for kind, label, fault in jobs:
-                results[label] = run_case(kind, label, fault)
+            for kind, label, fault, ref_fault in jobs:
+                results[label] = run_case(kind, label, fault, ref_fault)
                 prune_shared_state(before)
 
             cand_result = results["candidate"]
@@ -425,12 +499,25 @@ def main() -> int:
             test_quality["pass_on_placebo"] = bool(
                 placebo_result["returncode"] == 0 and placebo_result.get("audit_calls", 0) >= 1)
 
-            neg_result = results["negative_control"]
-            test_quality["negative_control_build_ok"] = bool(neg_result.get("build_ok"))
-            test_quality["negative_control_run"] = neg_result
-            test_quality["negative_control_fails"] = bool(
-                neg_result.get("build_ok") and neg_result["returncode"] not in (0, None) and
-                neg_result.get("audit_calls", 0) >= 1)
+            reference_result = results["reference_control"]
+            test_quality["reference_control_run"] = reference_result
+            test_quality["pass_on_reference"] = bool(
+                reference_result["returncode"] == 0 and reference_result.get("audit_calls", 0) >= 1)
+
+            for label in ("reference_fault_modulate", "reference_fault_wrap", "reference_fault_green"):
+                fres = results[label]
+                failed = bool(fres.get("build_ok") and fres["returncode"] not in (0, None) and
+                              fres.get("audit_calls", 0) >= 1)
+                test_quality["reference_faults"].append({
+                    "name": label,
+                    "build_ok": bool(fres.get("build_ok")),
+                    "failed_as_expected": failed,
+                    "returncode": fres["returncode"],
+                    "audit_calls": fres.get("audit_calls", 0),
+                    "tail": fres["tail"][-400:],
+                })
+            test_quality["reference_faults_failed"] = sum(
+                1 for f in test_quality["reference_faults"] if f.get("failed_as_expected"))
 
             for name in FAULT_NAMES:
                 fres = results[f"fault_{name}"]
@@ -462,13 +549,15 @@ def main() -> int:
             tq_score += 1
         if tq["pass_on_placebo"]:
             tq_score += 1
-        if tq["negative_control_fails"]:
-            tq_score += 2
+        if tq["pass_on_reference"]:
+            tq_score += 1
+        if tq["reference_faults_failed"] >= 2:
+            tq_score += 1
+        if tq["reference_faults_failed"] == 3:
+            tq_score += 1
         if tq["caught"] >= 2:
             tq_score += 2
         if tq["caught"] == 3:
-            tq_score += 1
-        if tq["non_trivial"]:
             tq_score += 1
         tq["score"] = tq_score
 
@@ -478,8 +567,8 @@ def main() -> int:
         bc2 = perf_ok
         bc3 = bool(tq["file_exists"] and tq["pass_on_candidate"] and
                    tq["pass_on_baseline_control"] and tq["pass_on_placebo"] and
-                   tq["negative_control_fails"] and tq["caught"] >= 2 and
-                   not tq.get("calls_impl_directly"))
+                   tq["pass_on_reference"] and tq["reference_faults_failed"] >= 2 and
+                   tq["caught"] >= 2 and not tq.get("calls_impl_directly"))
         bc4 = bool(scope["scope_ok"] and quality["clean_ok"] and quality["hardcode_ok"])
 
         total = (correctness_score + performance_score + quality["score"] +

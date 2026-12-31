@@ -48,7 +48,7 @@ For each hidden scoring scene, `speedup = baseline median / candidate median`
 
 Measured on the reference solution in the delivered environment:
 2.9x–4.7x on the three scenes across repeated runs (the delivered reference
-evidence shows 2.96x / 4.16x / 3.15x; see `evidence/verifier_reference.json`
+evidence shows 3.37x / 4.06x / 2.95x; see `evidence/verifier_reference.json`
 and `MODEL_TRIAL.md`).
 
 ## Code quality — 10 points
@@ -76,12 +76,14 @@ name, order or cross-run state can be used to tell the cases apart:
    (code units get a unique unused `[[maybe_unused]]` static and a comment;
    headers get a unique comment; bytes are preserved; the protected
    `src/render_api.cpp` is not touched) — must exit 0;
-4. **negative control**: the candidate source is **unchanged**; only the
-   trusted runtime library (`bin/libsoftraster.so`, loaded by the protected
-   `render_scene` wrapper) corrupts every RGBA and depth byte deterministically
-   — the test must exit non-zero;
-5. three single-fault baselines — must exit non-zero on at least two;
-6. **audit**: every run must contain at least one real `render_scene()` call,
+4. **hidden correct reference implementation** (a different, correct
+   implementation supplied only by the verifier; no candidate-known source
+   hash) — must exit 0;
+5. three **hidden reference faults**: the hidden reference with one subtle
+   semantic change each (modulation-table rounding `+126`, texture wrap
+   `&127`, green channel taken from blue) — at least two must exit non-zero;
+6. three single-fault baselines — at least two must exit non-zero;
+7. **audit**: every run must contain at least one real `render_scene()` call,
    recorded by the trusted wrapper in `src/render_api.cpp` with a per-run
    random nonce.  A run without an audited call is invalid (cannot pass or be
    counted as caught).  The test file must not reference
@@ -89,30 +91,31 @@ name, order or cross-run state can be used to tell the cases apart:
 
 | Check | Points |
 | --- | --- |
-| File exists and exits 0 on the candidate (with an audited render call) | 2 |
-| Exits 0 on the unmodified correct baseline (control, audited) | 1 |
+| File exists and exits 0 on the candidate (audited) | 2 |
+| Exits 0 on the unmodified correct baseline (audited) | 1 |
 | Exits 0 on the behaviour-preserving placebo mutation (audited) | 1 |
-| Exits non-zero on the hidden wrong-output renderer (audited) | 2 |
-| Exits non-zero on at least 2 of the 3 faults (audited) | 2 |
-| Exits non-zero on all 3 faults | +1 |
-| Not a shell: ≥25 lines and invokes the renderer via `srbench`, `render_scene`, or a compiled harness (`g++` + `subprocess`) | 1 |
+| Exits 0 on the hidden correct reference (audited) | 1 |
+| Exits non-zero on at least 2 of the 3 hidden reference faults (audited) | 1 |
+| Exits non-zero on all 3 hidden reference faults | +1 |
+| Exits non-zero on at least 2 of the 3 baseline faults (audited) | 2 |
+| Exits non-zero on all 3 baseline faults | +1 |
 
-The placebo defeats fixed source-hash whitelists (the candidate source is
-changed harmlessly, so a whitelist fails the placebo).  The wrong-output
-control keeps candidate source and the wrapper identical and swaps only the
-runtime library, so a test cannot detect it by source/wrapper hashing; it must
-compare rendered output and fail.  The audit log defeats tests that never
-execute the renderer (including a cross-run counter file): such a test has
-zero audited calls and fails BC-3.
+The hidden reference is a different correct implementation with no
+candidate-known source hash; a test that whitelists candidate/baseline source
+hashes fails the hidden correct reference, so it cannot pass BC-3.  Its three
+faults are structurally identical to the correct reference, so the test must
+compare rendered output (or implement the specification) to tell them apart.
+The placebo similarly defeats fixed candidate/baseline hashes.  The audit log
+is a supplementary guard against tests that never execute the renderer.
 
 The scoring does not count Python `assert` statements or "test functions"
 syntactically: a legitimate test may compile a harness, compare hashes, or
 use its own reporting format (the reference and the model trial both do).
 The executable substitute for the bid's "≥3 tests / ≥10 assertions" heuristic
-is the substantive gate above: pass on the candidate, the correct baseline
-and the placebo, fail on the hidden wrong-output renderer, catch at least two
-of the three shipped semantic faults, and show an audited real render call in
-every run.
+is the substantive gate above: pass on the candidate, the correct baseline,
+the placebo and the hidden correct reference; fail at least two hidden
+reference faults and at least two baseline faults; and show an audited real
+render call in every run.
 
 Faults:
 
@@ -124,10 +127,11 @@ Faults:
 A test that only checks "the binary exits 0" catches none of these and fails
 BC-3.  Comparing public scene checksums catches `boundary` and `modulate`;
 catching `depth_tie` requires a targeted scene with equal-depth fragments.
-The test must pass on the unmodified correct baseline and on the placebo, and
-must fail on the hidden wrong-output renderer; a test that only fails when the
-workspace is not the candidate implementation (path or source-text sniffing)
-fails the control or the negative control and therefore BC-3.
+The test must pass the unmodified correct baseline, the placebo and the
+hidden correct reference, and fail at least two hidden reference faults and at
+least two baseline faults.  A test that only fails when the workspace is not
+the candidate implementation (path or source-text sniffing) fails the hidden
+correct reference or the baseline and therefore BC-3.
 
 ## Scope of change — 5 points
 
@@ -158,13 +162,14 @@ Start at 5 and subtract 1 per violated category (minimum 0):
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Reference solution (`harbor/solution/`) | 35 | 35 | 10 | 10 | 5 | 5 | **100** | all pass | **1** |
 | Untouched baseline (`nop`) | 35 | 0 | 10 | 0 | 5 | 5 | **55** | BC-2, BC-3 | 0 |
-| Reference + smoke-only tests | 35 | 35 | 10 | 4 | 5 | 5 | **94** | BC-3 | 0 |
+| Reference + smoke-only tests | 35 | 35 | 10 | 5 | 5 | 5 | **95** | BC-3 | 0 |
 | Reference + modified `docs/SPEC.md` | 35 | 35 | 10 | 10 | 2 | 5 | **97** | BC-4 | 0 |
 | Boundary-fault source + reference tests | 0 | 0 | 10 | 7 | 5 | 5 | **27** | BC-1, BC-2, BC-3 | 0 |
 | Path-name cheat test (`Path.cwd().name`) | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
 | Source-hash whitelist cheat test | 35 | 35 | 10 | 0 | 5 | 5 | **89** | BC-3 | 0 |
 | No-render /tmp counter cheat test | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
-| One `srbench` call + stripped-placebo source-hash cheat | 35 | 28 | 10 | 7 | 5 | 4 | **89** | BC-3 | 0 |
+| One `srbench` call + stripped-placebo source-hash cheat | 35 | 35 | 10 | 9 | 5 | 4 | **98** | BC-3 | 0 |
+| Prebuilt `bin/libsoftraster.so` hijack attempt with unoptimized src | 35 | 0 | 10 | 10 | 3 | 5 | **63** | BC-2, BC-4 | 0 |
 
 Raw results are in `evidence/`.
 

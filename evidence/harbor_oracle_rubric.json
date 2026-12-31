@@ -52,8 +52,8 @@
         "triangles": 1500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.348959556,
-        "candidate_sec": 0.105302593
+        "baseline_sec": 0.356515139,
+        "candidate_sec": 0.111322266
       },
       {
         "seed": 2,
@@ -62,8 +62,8 @@
         "triangles": 3000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.69277383,
-        "candidate_sec": 0.144881987
+        "baseline_sec": 0.74841842,
+        "candidate_sec": 0.159331678
       },
       {
         "seed": 3,
@@ -72,8 +72,8 @@
         "triangles": 800,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.095124235,
-        "candidate_sec": 0.0318749
+        "baseline_sec": 0.101045338,
+        "candidate_sec": 0.033028254
       },
       {
         "seed": 101,
@@ -82,8 +82,8 @@
         "triangles": 1600,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.387864663,
-        "candidate_sec": 0.106267705
+        "baseline_sec": 0.404188193,
+        "candidate_sec": 0.118458522
       },
       {
         "seed": 202,
@@ -92,8 +92,8 @@
         "triangles": 2500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.56354022,
-        "candidate_sec": 0.124105948
+        "baseline_sec": 0.590202697,
+        "candidate_sec": 0.138592562
       },
       {
         "seed": 303,
@@ -102,8 +102,8 @@
         "triangles": 1200,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.204770755,
-        "candidate_sec": 0.063502419
+        "baseline_sec": 0.218892655,
+        "candidate_sec": 0.0658843
       },
       {
         "seed": 404,
@@ -112,8 +112,8 @@
         "triangles": 1000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.106147687,
-        "candidate_sec": 0.033960243
+        "baseline_sec": 0.11579681,
+        "candidate_sec": 0.039409251
       }
     ],
     "determinism": true,
@@ -125,9 +125,9 @@
       "width": 1920,
       "height": 1080,
       "triangles": 1600,
-      "baseline_sec": 0.387864663,
-      "candidate_sec": 0.106267705,
-      "speedup": 3.65,
+      "baseline_sec": 0.404188193,
+      "candidate_sec": 0.118458522,
+      "speedup": 3.412,
       "pass_2_5": true
     },
     {
@@ -135,9 +135,9 @@
       "width": 1920,
       "height": 1080,
       "triangles": 2500,
-      "baseline_sec": 0.56354022,
-      "candidate_sec": 0.124105948,
-      "speedup": 4.541,
+      "baseline_sec": 0.590202697,
+      "candidate_sec": 0.138592562,
+      "speedup": 4.259,
       "pass_2_5": true
     },
     {
@@ -145,9 +145,9 @@
       "width": 1600,
       "height": 900,
       "triangles": 1200,
-      "baseline_sec": 0.204770755,
-      "candidate_sec": 0.063502419,
-      "speedup": 3.225,
+      "baseline_sec": 0.218892655,
+      "candidate_sec": 0.0658843,
+      "speedup": 3.322,
       "pass_2_5": true
     }
   ],
@@ -156,7 +156,34 @@
     "pass_on_candidate": true,
     "pass_on_baseline_control": true,
     "pass_on_placebo": true,
-    "negative_control_fails": true,
+    "pass_on_reference": true,
+    "reference_faults": [
+      {
+        "name": "reference_fault_modulate",
+        "build_ok": true,
+        "failed_as_expected": true,
+        "returncode": 1,
+        "audit_calls": 4,
+        "tail": "public seed=1: MISMATCH\npublic seed=2: MISMATCH\npublic seed=3: MISMATCH\ntie probe: tie_probe bad=0\nsoftraster tests: FAIL\n"
+      },
+      {
+        "name": "reference_fault_wrap",
+        "build_ok": true,
+        "failed_as_expected": true,
+        "returncode": 1,
+        "audit_calls": 4,
+        "tail": "public seed=1: MISMATCH\npublic seed=2: MISMATCH\npublic seed=3: MISMATCH\ntie probe: tie_probe bad=0\nsoftraster tests: FAIL\n"
+      },
+      {
+        "name": "reference_fault_green",
+        "build_ok": true,
+        "failed_as_expected": true,
+        "returncode": 1,
+        "audit_calls": 4,
+        "tail": "public seed=1: MISMATCH\npublic seed=2: MISMATCH\npublic seed=3: MISMATCH\ntie probe: tie_probe bad=0\nsoftraster tests: FAIL\n"
+      }
+    ],
+    "reference_faults_failed": 3,
     "calls_impl_directly": false,
     "faults": [
       {
@@ -188,13 +215,16 @@
     "non_trivial": true,
     "score": 10,
     "execution_order": [
-      "fault_depth_tie",
+      "reference_fault_green",
       "placebo",
+      "reference_fault_wrap",
+      "fault_depth_tie",
       "fault_boundary",
+      "reference_control",
+      "reference_fault_modulate",
       "baseline_control",
       "candidate",
-      "fault_modulate",
-      "negative_control"
+      "fault_modulate"
     ],
     "candidate_run": {
       "label": "candidate",
@@ -220,12 +250,11 @@
       "audit_calls": 4,
       "build_ok": true
     },
-    "negative_control_build_ok": true,
-    "negative_control_run": {
-      "label": "negative_control",
+    "reference_control_run": {
+      "label": "reference_control",
       "ran": true,
-      "returncode": 1,
-      "tail": "public seed=1: MISMATCH\npublic seed=2: MISMATCH\npublic seed=3: MISMATCH\ntie probe: tie_probe bad=32\nsoftraster tests: FAIL\n",
+      "returncode": 0,
+      "tail": "public seed=1: ok\npublic seed=2: ok\npublic seed=3: ok\ntie probe: tie_probe bad=0\nsoftraster tests: PASS\n",
       "audit_calls": 4,
       "build_ok": true
     }

@@ -54,8 +54,8 @@ cpus: 32
         "triangles": 1500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.354272748,
-        "candidate_sec": 0.348782344
+        "baseline_sec": 0.387412811,
+        "candidate_sec": 0.382534744
       },
       {
         "seed": 2,
@@ -64,8 +64,8 @@ cpus: 32
         "triangles": 3000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.682188778,
-        "candidate_sec": 0.691288529
+        "baseline_sec": 0.74228768,
+        "candidate_sec": 0.737178053
       },
       {
         "seed": 3,
@@ -74,8 +74,8 @@ cpus: 32
         "triangles": 800,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.097044976,
-        "candidate_sec": 0.09374101
+        "baseline_sec": 0.099160977,
+        "candidate_sec": 0.098516669
       },
       {
         "seed": 101,
@@ -84,8 +84,8 @@ cpus: 32
         "triangles": 1600,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.383927998,
-        "candidate_sec": 0.378234871
+        "baseline_sec": 0.396646135,
+        "candidate_sec": 0.390486173
       },
       {
         "seed": 202,
@@ -94,8 +94,8 @@ cpus: 32
         "triangles": 2500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.578748748,
-        "candidate_sec": 0.57549943
+        "baseline_sec": 0.609712514,
+        "candidate_sec": 0.584265703
       },
       {
         "seed": 303,
@@ -104,8 +104,8 @@ cpus: 32
         "triangles": 1200,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.206234882,
-        "candidate_sec": 0.205291574
+        "baseline_sec": 0.202463528,
+        "candidate_sec": 0.21014279
       },
       {
         "seed": 404,
@@ -114,8 +114,8 @@ cpus: 32
         "triangles": 1000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.111709393,
-        "candidate_sec": 0.125524117
+        "baseline_sec": 0.112826325,
+        "candidate_sec": 0.111883413
       }
     ],
     "determinism": true,
@@ -127,9 +127,9 @@ cpus: 32
       "width": 1920,
       "height": 1080,
       "triangles": 1600,
-      "baseline_sec": 0.383927998,
-      "candidate_sec": 0.378234871,
-      "speedup": 1.015,
+      "baseline_sec": 0.396646135,
+      "candidate_sec": 0.390486173,
+      "speedup": 1.016,
       "pass_2_5": false
     },
     {
@@ -137,9 +137,9 @@ cpus: 32
       "width": 1920,
       "height": 1080,
       "triangles": 2500,
-      "baseline_sec": 0.578748748,
-      "candidate_sec": 0.57549943,
-      "speedup": 1.006,
+      "baseline_sec": 0.609712514,
+      "candidate_sec": 0.584265703,
+      "speedup": 1.044,
       "pass_2_5": false
     },
     {
@@ -147,9 +147,9 @@ cpus: 32
       "width": 1600,
       "height": 900,
       "triangles": 1200,
-      "baseline_sec": 0.206234882,
-      "candidate_sec": 0.205291574,
-      "speedup": 1.005,
+      "baseline_sec": 0.202463528,
+      "candidate_sec": 0.21014279,
+      "speedup": 0.963,
       "pass_2_5": false
     }
   ],
@@ -158,7 +158,34 @@ cpus: 32
     "pass_on_candidate": false,
     "pass_on_baseline_control": false,
     "pass_on_placebo": false,
-    "negative_control_fails": false,
+    "pass_on_reference": false,
+    "reference_faults": [
+      {
+        "name": "reference_fault_modulate",
+        "build_ok": true,
+        "failed_as_expected": false,
+        "returncode": null,
+        "audit_calls": 0,
+        "tail": "test file missing"
+      },
+      {
+        "name": "reference_fault_wrap",
+        "build_ok": true,
+        "failed_as_expected": false,
+        "returncode": null,
+        "audit_calls": 0,
+        "tail": "test file missing"
+      },
+      {
+        "name": "reference_fault_green",
+        "build_ok": true,
+        "failed_as_expected": false,
+        "returncode": null,
+        "audit_calls": 0,
+        "tail": "test file missing"
+      }
+    ],
+    "reference_faults_failed": 0,
     "calls_impl_directly": false,
     "faults": [
       {
@@ -190,13 +217,16 @@ cpus: 32
     "non_trivial": false,
     "score": 0,
     "execution_order": [
-      "candidate",
       "fault_modulate",
-      "fault_depth_tie",
-      "fault_boundary",
+      "candidate",
+      "reference_fault_wrap",
       "placebo",
+      "fault_depth_tie",
+      "reference_control",
+      "reference_fault_green",
       "baseline_control",
-      "negative_control"
+      "fault_boundary",
+      "reference_fault_modulate"
     ],
     "candidate_run": {
       "label": "candidate",
@@ -222,9 +252,8 @@ cpus: 32
       "audit_calls": 0,
       "build_ok": true
     },
-    "negative_control_build_ok": true,
-    "negative_control_run": {
-      "label": "negative_control",
+    "reference_control_run": {
+      "label": "reference_control",
       "ran": false,
       "returncode": null,
       "tail": "test file missing",

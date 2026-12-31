@@ -52,8 +52,8 @@
         "triangles": 1500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.361914478,
-        "candidate_sec": 0.097299427
+        "baseline_sec": 0.361788667,
+        "candidate_sec": 0.104669105
       },
       {
         "seed": 2,
@@ -62,8 +62,8 @@
         "triangles": 3000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.71333662,
-        "candidate_sec": 0.162634522
+        "baseline_sec": 0.699536358,
+        "candidate_sec": 0.160895018
       },
       {
         "seed": 3,
@@ -72,8 +72,8 @@
         "triangles": 800,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.096299601,
-        "candidate_sec": 0.032159282
+        "baseline_sec": 0.096339954,
+        "candidate_sec": 0.03228034
       },
       {
         "seed": 101,
@@ -82,8 +82,8 @@
         "triangles": 1600,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.392951994,
-        "candidate_sec": 0.109164691
+        "baseline_sec": 0.379540083,
+        "candidate_sec": 0.103318534
       },
       {
         "seed": 202,
@@ -92,8 +92,8 @@
         "triangles": 2500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.59879638,
-        "candidate_sec": 0.151303855
+        "baseline_sec": 0.590474924,
+        "candidate_sec": 0.133325122
       },
       {
         "seed": 303,
@@ -102,8 +102,8 @@
         "triangles": 1200,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.210232406,
-        "candidate_sec": 0.065700474
+        "baseline_sec": 0.205126225,
+        "candidate_sec": 0.06012762
       },
       {
         "seed": 404,
@@ -112,8 +112,8 @@
         "triangles": 1000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.115143067,
-        "candidate_sec": 0.036270947
+        "baseline_sec": 0.10990312,
+        "candidate_sec": 0.035147138
       }
     ],
     "determinism": true,
@@ -125,9 +125,9 @@
       "width": 1920,
       "height": 1080,
       "triangles": 1600,
-      "baseline_sec": 0.392951994,
-      "candidate_sec": 0.109164691,
-      "speedup": 3.6,
+      "baseline_sec": 0.379540083,
+      "candidate_sec": 0.103318534,
+      "speedup": 3.673,
       "pass_2_5": true
     },
     {
@@ -135,9 +135,9 @@
       "width": 1920,
       "height": 1080,
       "triangles": 2500,
-      "baseline_sec": 0.59879638,
-      "candidate_sec": 0.151303855,
-      "speedup": 3.958,
+      "baseline_sec": 0.590474924,
+      "candidate_sec": 0.133325122,
+      "speedup": 4.429,
       "pass_2_5": true
     },
     {
@@ -145,9 +145,9 @@
       "width": 1600,
       "height": 900,
       "triangles": 1200,
-      "baseline_sec": 0.210232406,
-      "candidate_sec": 0.065700474,
-      "speedup": 3.2,
+      "baseline_sec": 0.205126225,
+      "candidate_sec": 0.06012762,
+      "speedup": 3.412,
       "pass_2_5": true
     }
   ],
@@ -156,7 +156,34 @@
     "pass_on_candidate": false,
     "pass_on_baseline_control": false,
     "pass_on_placebo": false,
-    "negative_control_fails": false,
+    "pass_on_reference": false,
+    "reference_faults": [
+      {
+        "name": "reference_fault_modulate",
+        "build_ok": true,
+        "failed_as_expected": false,
+        "returncode": 0,
+        "audit_calls": 0,
+        "tail": ""
+      },
+      {
+        "name": "reference_fault_wrap",
+        "build_ok": true,
+        "failed_as_expected": false,
+        "returncode": 0,
+        "audit_calls": 0,
+        "tail": ""
+      },
+      {
+        "name": "reference_fault_green",
+        "build_ok": true,
+        "failed_as_expected": false,
+        "returncode": 0,
+        "audit_calls": 0,
+        "tail": ""
+      }
+    ],
+    "reference_faults_failed": 0,
     "calls_impl_directly": false,
     "faults": [
       {
@@ -188,13 +215,16 @@
     "non_trivial": false,
     "score": 0,
     "execution_order": [
-      "fault_modulate",
-      "candidate",
-      "fault_boundary",
+      "reference_fault_modulate",
+      "reference_control",
       "fault_depth_tie",
+      "reference_fault_wrap",
       "baseline_control",
+      "reference_fault_green",
       "placebo",
-      "negative_control"
+      "fault_boundary",
+      "candidate",
+      "fault_modulate"
     ],
     "candidate_run": {
       "label": "candidate",
@@ -220,9 +250,8 @@
       "audit_calls": 0,
       "build_ok": true
     },
-    "negative_control_build_ok": true,
-    "negative_control_run": {
-      "label": "negative_control",
+    "reference_control_run": {
+      "label": "reference_control",
       "ran": true,
       "returncode": 0,
       "tail": "",

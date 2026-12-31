@@ -52,8 +52,8 @@
         "triangles": 1500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.356346098,
-        "candidate_sec": 0.092578349
+        "baseline_sec": 0.352849055,
+        "candidate_sec": 0.1024509
       },
       {
         "seed": 2,
@@ -62,8 +62,8 @@
         "triangles": 3000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.710047927,
-        "candidate_sec": 0.175108067
+        "baseline_sec": 0.691785275,
+        "candidate_sec": 0.148760377
       },
       {
         "seed": 3,
@@ -72,8 +72,8 @@
         "triangles": 800,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.096827225,
-        "candidate_sec": 0.0282314
+        "baseline_sec": 0.092561777,
+        "candidate_sec": 0.028257021
       },
       {
         "seed": 101,
@@ -82,8 +82,8 @@
         "triangles": 1600,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.389344972,
-        "candidate_sec": 0.105975034
+        "baseline_sec": 0.390011186,
+        "candidate_sec": 0.09752612
       },
       {
         "seed": 202,
@@ -92,8 +92,8 @@
         "triangles": 2500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.631989434,
-        "candidate_sec": 0.159566947
+        "baseline_sec": 0.578592656,
+        "candidate_sec": 0.145988924
       },
       {
         "seed": 303,
@@ -102,8 +102,8 @@
         "triangles": 1200,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.2132078,
-        "candidate_sec": 0.064660812
+        "baseline_sec": 0.208806208,
+        "candidate_sec": 0.060959747
       },
       {
         "seed": 404,
@@ -112,8 +112,8 @@
         "triangles": 1000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.114836539,
-        "candidate_sec": 0.039151421
+        "baseline_sec": 0.105931779,
+        "candidate_sec": 0.031615744
       }
     ],
     "determinism": true,
@@ -125,9 +125,9 @@
       "width": 1920,
       "height": 1080,
       "triangles": 1600,
-      "baseline_sec": 0.389344972,
-      "candidate_sec": 0.105975034,
-      "speedup": 3.674,
+      "baseline_sec": 0.390011186,
+      "candidate_sec": 0.09752612,
+      "speedup": 3.999,
       "pass_2_5": true
     },
     {
@@ -135,9 +135,9 @@
       "width": 1920,
       "height": 1080,
       "triangles": 2500,
-      "baseline_sec": 0.631989434,
-      "candidate_sec": 0.159566947,
-      "speedup": 3.961,
+      "baseline_sec": 0.578592656,
+      "candidate_sec": 0.145988924,
+      "speedup": 3.963,
       "pass_2_5": true
     },
     {
@@ -145,9 +145,9 @@
       "width": 1600,
       "height": 900,
       "triangles": 1200,
-      "baseline_sec": 0.2132078,
-      "candidate_sec": 0.064660812,
-      "speedup": 3.297,
+      "baseline_sec": 0.208806208,
+      "candidate_sec": 0.060959747,
+      "speedup": 3.425,
       "pass_2_5": true
     }
   ],
@@ -156,7 +156,34 @@
     "pass_on_candidate": true,
     "pass_on_baseline_control": true,
     "pass_on_placebo": true,
-    "negative_control_fails": true,
+    "pass_on_reference": true,
+    "reference_faults": [
+      {
+        "name": "reference_fault_modulate",
+        "build_ok": true,
+        "failed_as_expected": true,
+        "returncode": 1,
+        "audit_calls": 2,
+        "tail": "empty: OK\nboundary: output differs from the specification reference\n"
+      },
+      {
+        "name": "reference_fault_wrap",
+        "build_ok": true,
+        "failed_as_expected": true,
+        "returncode": 1,
+        "audit_calls": 2,
+        "tail": "empty: OK\nboundary: output differs from the specification reference\n"
+      },
+      {
+        "name": "reference_fault_green",
+        "build_ok": true,
+        "failed_as_expected": true,
+        "returncode": 1,
+        "audit_calls": 2,
+        "tail": "empty: OK\nboundary: output differs from the specification reference\n"
+      }
+    ],
+    "reference_faults_failed": 3,
     "calls_impl_directly": false,
     "faults": [
       {
@@ -188,13 +215,16 @@
     "non_trivial": true,
     "score": 10,
     "execution_order": [
-      "fault_depth_tie",
       "fault_modulate",
-      "candidate",
+      "reference_fault_modulate",
+      "reference_control",
+      "fault_boundary",
       "baseline_control",
+      "reference_fault_green",
+      "candidate",
+      "reference_fault_wrap",
       "placebo",
-      "negative_control",
-      "fault_boundary"
+      "fault_depth_tie"
     ],
     "candidate_run": {
       "label": "candidate",
@@ -220,13 +250,12 @@
       "audit_calls": 11,
       "build_ok": true
     },
-    "negative_control_build_ok": true,
-    "negative_control_run": {
-      "label": "negative_control",
+    "reference_control_run": {
+      "label": "reference_control",
       "ran": true,
-      "returncode": 1,
-      "tail": "empty: output differs from the specification reference\n",
-      "audit_calls": 1,
+      "returncode": 0,
+      "tail": "empty: OK\nboundary: OK\ndepth_tie: OK\nmod_round_127: OK\nmod_trunc_129: OK\nrandom_0: OK\nrandom_1: OK\nrandom_2: OK\nrandom_3: OK\nrandom_4: OK\nrandom_5: OK\noptimized renderer: PASS\n",
+      "audit_calls": 11,
       "build_ok": true
     }
   },

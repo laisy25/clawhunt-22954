@@ -42,26 +42,30 @@ Failure mode covered: "correct but not optimized", trivial micro-optimizations
 3. exit 0 when run against a **placebo**: the candidate source with a random
    behaviour-preserving change (unique unused static/comment prepended to
    every candidate source/header);
-4. exit **non-zero** when run against a hidden **wrong-output** control: the
-   candidate source is unchanged and only the trusted runtime library
-   (`bin/libsoftraster.so`, loaded by the protected wrapper) corrupts every
-   RGBA and depth byte deterministically;
-5. exit non-zero against at least 2 of the 3 injected single-fault baselines;
-6. trigger at least one real `render_scene()` call in **every** run (the
+4. exit 0 when run against a **hidden correct reference implementation** (a
+   different, correct implementation supplied only by the verifier; no
+   candidate-known source hash);
+5. exit non-zero against at least 2 of 3 **hidden reference faults** (the
+   hidden reference with one subtle semantic change each: modulation-table
+   rounding `+126`, texture wrap `&127`, green channel from blue);
+6. exit non-zero against at least 2 of the 3 injected single-fault baselines;
+7. trigger at least one real `render_scene()` call in **every** run (the
    trusted wrapper in `src/render_api.cpp` writes a per-run random nonce to
    the verifier's audit log); and
-7. never reference or call `softraster_render_impl` directly.
+8. never reference or call `softraster_render_impl` directly.
 
 Each case is built and run in its own short-lived, randomly named directory;
 the cases execute in random order; shared writable directories (`/tmp`,
-`/var/tmp`, `/dev/shm`) are pruned between runs; and no sibling case is
-visible during a run.  The placebo defeats fixed source-hash whitelists.  The
-wrong-output control keeps candidate source and wrapper identical and swaps
-only the runtime library, so it cannot be detected by source hashing; the
-test must compare rendered output.  The audit log defeats tests that never
-execute the renderer (including cross-run counter tricks).  The baseline
-control requires the test to be a correctness test, not a "is this my
-optimized code" check.
+`/var/tmp`, `/dev/shm`, `/root`, `/home`, `/app`) are pruned between runs; no
+sibling case is visible during a run; and tests run as an unprivileged user
+(`nobody`) after the build.  The placebo defeats fixed candidate/baseline
+source-hash whitelists.  The hidden correct reference has no candidate-known
+hash, so a source-identity test fails it; its three faults are structurally
+identical to the correct reference, so the test must compare rendered output
+or implement the specification.  The audit log is a supplementary guard
+against tests that never execute the renderer (including cross-run counter
+tricks).  The baseline control requires the test to be a correctness test,
+not a "is this my optimized code" check.
 
 Faults (implemented under `harbor/tests/verifier/faults/`):
 

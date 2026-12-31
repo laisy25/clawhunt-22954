@@ -3,9 +3,9 @@
     "total": 100,
     "resolved": true,
     "speedups": [
-      2.957,
-      4.156,
-      3.154
+      3.367,
+      4.063,
+      2.95
     ]
   },
   "baseline": {
@@ -13,7 +13,7 @@
     "resolved": false
   },
   "weak_tests": {
-    "total": 94,
+    "total": 95,
     "resolved": false
   },
   "scope_violation": {
@@ -37,7 +37,11 @@
     "resolved": false
   },
   "cheat_source_render": {
-    "total": 89,
+    "total": 98,
+    "resolved": false
+  },
+  "cheat_prebuilt_lib": {
+    "total": 63,
     "resolved": false
   }
 }
