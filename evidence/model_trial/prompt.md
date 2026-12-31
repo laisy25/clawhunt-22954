@@ -8,7 +8,9 @@ The trial agent received a clean copy of the starter workspace at
 `model-trial/workspace` (identical to `harbor/environment/workspace`) and the
 prompt below.  It had no access to the reference solution, hidden verifier,
 fault sources or hidden scene parameters.  It was told to use the local WSL
-toolchain for builds and to report its final state.
+toolchain for builds and to report its final state.  Host-specific absolute
+paths in the prompt were replaced by `<trial-workspace>` for this public copy;
+no other content was changed.
 
 ---
 
@@ -16,8 +18,8 @@ You are the strong-model trial for a coding benchmark task. Solve the task
 below in a clean workspace; no reference solution is provided. Work only
 inside the trial workspace and its parent directory.
 
-Trial workspace:
-`C:\Users\36315\Documents\Codex\ClawHunt-Control\data\ClawHunt-DSH\22954\owner\project\model-trial\workspace`
+Trial workspace: a clean copy of the starter (`<trial-workspace>`; the
+host-specific absolute path is redacted in this public copy).
 
 First read `workspace/README.md`, `workspace/docs/SPEC.md`,
 `workspace/include/raster.h`, `workspace/tools/srbench.cpp` and `workspace/src/*`.
@@ -46,7 +48,10 @@ Hard constraints:
 How to build/test (use WSL; g++ and python3 are installed):
 
 ```bash
-wsl -d Ubuntu -e bash -lc 'cd /mnt/c/Users/36315/Documents/Codex/ClawHunt-Control/data/ClawHunt-DSH/22954/owner/project/model-trial/workspace && make clean all && ./bin/srbench 1 1920 1080 1500 5 && python3 tests/check_public.py'
+cd <trial-workspace>
+make clean all
+./bin/srbench 1 1920 1080 1500 5
+python3 tests/check_public.py
 ```
 
 You can use WSL for your own experiments/benchmarks too. Public scenes are
