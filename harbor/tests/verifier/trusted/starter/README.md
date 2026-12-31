@@ -1,0 +1,49 @@
+# SoftRaster — starter workspace
+
+SoftRaster is a deterministic, integer fixed-point CPU triangle rasterizer
+used as a performance-optimization task.  It renders triangles with
+16.4 fixed-point coordinates, a 24-bit integer depth buffer, vertex colour and
+16.16 texture-coordinate interpolation, nearest-neighbour 256x256 texture
+sampling and 8-bit modulation.
+
+## Build and run
+
+```bash
+make                       # builds bin/srbench
+./bin/srbench 1 1920 1080 1500 5
+python3 tests/check_public.py
+```
+
+`srbench <seed> <width> <height> <triangles> [reps]` prints one JSON line with
+the median render time and FNV-1a 64 checksums of the RGBA and depth buffers.
+Every arithmetic operation is integer, so the checksums do not depend on the
+compiler or optimization level.
+
+## Files
+
+- `src/raster.cpp`, `src/shader.cpp`, `src/shader.h` — the renderer (editable).
+- `include/raster.h` — public `render_scene()` contract (protected).
+- `tools/srbench.cpp` — deterministic scene generator and timing harness
+  (protected; the verifier rebuilds it from its own trusted copy).
+- `docs/SPEC.md` — authoritative output specification (protected).
+- `tests/check_public.py` — public self-check with recorded baseline hashes
+  (protected).
+- `Makefile`, `README.md`, `.gitignore` — build and documentation (protected).
+
+## Task
+
+Optimize `src/**` so that the hidden scoring scenes render at least 2.5x
+faster than the baseline median (same container, `cpus = 1`, 5 repetitions)
+while the RGBA and depth buffers remain byte-identical to the baseline.
+
+Also add `tests/test_optimized.py`: a Python 3 (standard library only) script
+that runs from the workspace root and exits 0 when the renderer is correct,
+and exits non-zero when the renderer has a semantic fault.  The verifier runs
+it against the reference solution and against three single-fault baselines
+(boundary coverage, depth timing, modulation rounding); it must pass on the
+reference and fail on at least two of the three faults.  Use relative paths,
+do not hard-code `/app`, and do not import third-party packages.
+
+Read `docs/SPEC.md` before changing anything.  The hidden verifier uses
+different seeds, sizes and triangle counts, rebuilds the harness from trusted
+sources, and checks protected-file hashes.

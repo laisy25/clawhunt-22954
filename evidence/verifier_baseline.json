@@ -1,0 +1,206 @@
+{
+  "task": "clawhunt-22954-softraster",
+  "environment": {
+    "python": "3.12.16",
+    "gxx": "g++ (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "network_interfaces": [
+      "lo"
+    ]
+  },
+  "target_speedup": 2.5,
+  "extra_speedup": 2.8,
+  "errors": [],
+  "scope": {
+    "protected_changed": [],
+    "protected_missing": [],
+    "out_of_scope_added": [],
+    "protected_ok": true,
+    "scope_ok": true
+  },
+  "build": {
+    "candidate_ok": true,
+    "candidate_stderr_tail": "",
+    "baseline_ok": true
+  },
+  "quality": {
+    "source_file_count": 3,
+    "warnings": [],
+    "forbidden_hits": {},
+    "debug_hits": {},
+    "todo_hits": {},
+    "embedded_hex16": [],
+    "warning_score": 4,
+    "clean_score": 3,
+    "hardcode_score": 3,
+    "score": 10,
+    "clean_ok": true,
+    "hardcode_ok": true
+  },
+  "style": {
+    "file_count": 3,
+    "violations": {},
+    "violated_categories": [],
+    "score": 5
+  },
+  "correctness": {
+    "scenes": [
+      {
+        "seed": 1,
+        "width": 1920,
+        "height": 1080,
+        "triangles": 1500,
+        "rgba_bit_exact": true,
+        "depth_bit_exact": true,
+        "baseline_sec": 0.365083447,
+        "candidate_sec": 0.345908459
+      },
+      {
+        "seed": 2,
+        "width": 1920,
+        "height": 1080,
+        "triangles": 3000,
+        "rgba_bit_exact": true,
+        "depth_bit_exact": true,
+        "baseline_sec": 0.705148093,
+        "candidate_sec": 0.70038085
+      },
+      {
+        "seed": 3,
+        "width": 1280,
+        "height": 720,
+        "triangles": 800,
+        "rgba_bit_exact": true,
+        "depth_bit_exact": true,
+        "baseline_sec": 0.09397749,
+        "candidate_sec": 0.092966674
+      },
+      {
+        "seed": 101,
+        "width": 1920,
+        "height": 1080,
+        "triangles": 1600,
+        "rgba_bit_exact": true,
+        "depth_bit_exact": true,
+        "baseline_sec": 0.372172681,
+        "candidate_sec": 0.383933907
+      },
+      {
+        "seed": 202,
+        "width": 1920,
+        "height": 1080,
+        "triangles": 2500,
+        "rgba_bit_exact": true,
+        "depth_bit_exact": true,
+        "baseline_sec": 0.577420682,
+        "candidate_sec": 0.56189867
+      },
+      {
+        "seed": 303,
+        "width": 1600,
+        "height": 900,
+        "triangles": 1200,
+        "rgba_bit_exact": true,
+        "depth_bit_exact": true,
+        "baseline_sec": 0.19567696,
+        "candidate_sec": 0.20625131
+      },
+      {
+        "seed": 404,
+        "width": 1280,
+        "height": 720,
+        "triangles": 1000,
+        "rgba_bit_exact": true,
+        "depth_bit_exact": true,
+        "baseline_sec": 0.112297179,
+        "candidate_sec": 0.114799978
+      }
+    ],
+    "determinism": true,
+    "passed": true
+  },
+  "performance": [
+    {
+      "seed": 101,
+      "width": 1920,
+      "height": 1080,
+      "triangles": 1600,
+      "baseline_sec": 0.372172681,
+      "candidate_sec": 0.383933907,
+      "speedup": 0.969,
+      "pass_2_5": false
+    },
+    {
+      "seed": 202,
+      "width": 1920,
+      "height": 1080,
+      "triangles": 2500,
+      "baseline_sec": 0.577420682,
+      "candidate_sec": 0.56189867,
+      "speedup": 1.028,
+      "pass_2_5": false
+    },
+    {
+      "seed": 303,
+      "width": 1600,
+      "height": 900,
+      "triangles": 1200,
+      "baseline_sec": 0.19567696,
+      "candidate_sec": 0.20625131,
+      "speedup": 0.949,
+      "pass_2_5": false
+    }
+  ],
+  "test_quality": {
+    "file_exists": false,
+    "pass_on_candidate": false,
+    "faults": [
+      {
+        "name": "boundary",
+        "build_ok": true,
+        "caught": false,
+        "returncode": null,
+        "tail": "test file missing"
+      },
+      {
+        "name": "depth_tie",
+        "build_ok": true,
+        "caught": false,
+        "returncode": null,
+        "tail": "test file missing"
+      },
+      {
+        "name": "modulate",
+        "build_ok": true,
+        "caught": false,
+        "returncode": null,
+        "tail": "test file missing"
+      }
+    ],
+    "caught": 0,
+    "non_trivial": false,
+    "score": 0,
+    "candidate_run": {
+      "label": "candidate",
+      "ran": false,
+      "returncode": null,
+      "tail": "test file missing"
+    }
+  },
+  "blocking": {
+    "BC-1": true,
+    "BC-2": false,
+    "BC-3": false,
+    "BC-4": true
+  },
+  "scores": {
+    "correctness": 35,
+    "performance": 0,
+    "code_quality": 10,
+    "test_quality": 0,
+    "scope_of_change": 5,
+    "code_style": 5,
+    "total": 55
+  },
+  "resolved": false,
+  "reward": 0.0
+}

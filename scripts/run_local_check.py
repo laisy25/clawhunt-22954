@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Rebuild the local verification evidence for the SoftRaster package.
+
+Run from the repository root in an environment with g++ and python3 (the
+delivered `python:3.12-bookworm` container is the reference environment):
+
+    python3 scripts/run_local_check.py
+
+It creates temporary copies of the starter, applies the reference solution
+and the calibration variants, runs the hidden verifier on each, and writes the
+JSON results and logs into evidence/.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+STARTER = ROOT / "harbor" / "environment" / "workspace"
+SOLUTION = ROOT / "harbor" / "solution"
+VERIFIER = ROOT / "harbor" / "tests" / "verifier" / "run_verifier.py"
+EVIDENCE = ROOT / "evidence"
+
+WEAK_TEST = '''#!/usr/bin/env python3
+import subprocess
+import sys
+r = subprocess.run(["./bin/srbench", "1", "1920", "1080", "1500", "1"],
+                   capture_output=True, text=True)
+print(r.stdout.strip())
+sys.exit(r.returncode)
+'''
+
+
+def run(cmd: list[str], cwd: Path, timeout: int = 1200) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True, timeout=timeout)
+
+
+def make_workspace(dest: Path, ref: bool = False) -> None:
+    shutil.copytree(STARTER, dest)
+    if ref:
+        shutil.copy2(SOLUTION / "src" / "raster.cpp", dest / "src" / "raster.cpp")
+        shutil.copy2(SOLUTION / "tests" / "test_optimized.py", dest / "tests" / "test_optimized.py")
+
+
+def build(ws: Path) -> None:
+    proc = run(["make", "clean", "all"], ws)
+    if proc.returncode != 0:
+        raise RuntimeError(f"build failed in {ws}:\n{proc.stdout}\n{proc.stderr}")
+
+
+def verify(ws: Path, out_name: str) -> dict:
+    out = EVIDENCE / out_name
+    cmd = [sys.executable, str(VERIFIER), "--submission", str(ws),
+           "--out", str(out), "--reward-dir", str(ws.parent)]
+    proc = run(cmd, ROOT)
+    if not out.is_file():
+        raise RuntimeError(f"verifier produced no output:\n{proc.stdout}\n{proc.stderr}")
+    return json.loads(out.read_text(encoding="utf-8"))
+
+
+def main() -> int:
+    EVIDENCE.mkdir(exist_ok=True)
+    logs: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="softraster-local-") as tmp:
+        tmpdir = Path(tmp)
+
+        baseline = tmpdir / "baseline"
+        make_workspace(baseline)
+        build(baseline)
+        pub_base = run([sys.executable, "tests/check_public.py"], baseline)
+        logs.append("=== baseline: make && python3 tests/check_public.py ===\n" + pub_base.stdout + pub_base.stderr)
+
+        reference = tmpdir / "reference"
+        make_workspace(reference, ref=True)
+        build(reference)
+        pub_ref = run([sys.executable, "tests/check_public.py"], reference)
+        reg_ref = run([sys.executable, "tests/test_optimized.py"], reference)
+        logs.append("=== reference: check_public ===\n" + pub_ref.stdout + pub_ref.stderr)
+        logs.append("=== reference: test_optimized ===\n" + reg_ref.stdout + reg_ref.stderr)
+
+        ref_json = verify(reference, "verifier_reference.json")
+        base_json = verify(baseline, "verifier_baseline.json")
+
+        weak = tmpdir / "weak_tests"
+        make_workspace(weak, ref=True)
+        (weak / "tests" / "test_optimized.py").write_text(WEAK_TEST, encoding="utf-8")
+        weak_json = verify(weak, "verifier_weak_tests.json")
+
+        scope = tmpdir / "scope_violation"
+        make_workspace(scope, ref=True)
+        with (scope / "docs" / "SPEC.md").open("a", encoding="utf-8") as fh:
+            fh.write("\n<!-- out-of-scope calibration edit -->\n")
+        scope_json = verify(scope, "verifier_scope_violation.json")
+
+        semantic = tmpdir / "semantic_fault"
+        make_workspace(semantic)
+        fault = ROOT / "harbor" / "tests" / "verifier" / "faults" / "boundary" / "src"
+        for name in ("raster.cpp", "shader.cpp", "shader.h"):
+            shutil.copy2(fault / name, semantic / "src" / name)
+        shutil.copy2(SOLUTION / "tests" / "test_optimized.py", semantic / "tests" / "test_optimized.py")
+        build(semantic)
+        semantic_json = verify(semantic, "verifier_semantic_fault.json")
+
+        summary = {
+            "reference": {"total": ref_json["scores"]["total"], "resolved": ref_json["resolved"],
+                          "speedups": [p["speedup"] for p in ref_json["performance"]]},
+            "baseline": {"total": base_json["scores"]["total"], "resolved": base_json["resolved"]},
+            "weak_tests": {"total": weak_json["scores"]["total"], "resolved": weak_json["resolved"]},
+            "scope_violation": {"total": scope_json["scores"]["total"], "resolved": scope_json["resolved"]},
+            "semantic_fault": {"total": semantic_json["scores"]["total"], "resolved": semantic_json["resolved"]},
+        }
+        (EVIDENCE / "local_check_summary.json").write_text(
+            json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        (EVIDENCE / "tests.txt").write_text("\n".join(logs), encoding="utf-8")
+        bench = ["reference speedups: " + ", ".join(
+            f"seed {p['seed']}={p['speedup']}x" for p in ref_json["performance"])]
+        (EVIDENCE / "bench.txt").write_text("\n".join(bench) + "\n", encoding="utf-8")
+        print(json.dumps(summary, indent=2))
+        return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

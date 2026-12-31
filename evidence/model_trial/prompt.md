@@ -1,0 +1,67 @@
+# Model trial prompt (DeepSeek V4.1 Flash)
+
+Model: `deepseek-v4.1-flash-agent` (runtime identifier reported by the
+authoring environment; the model is the same family used to author the task,
+which is disclosed in `MODEL_TRIAL.md`).
+
+The trial agent received a clean copy of the starter workspace at
+`model-trial/workspace` (identical to `harbor/environment/workspace`) and the
+prompt below.  It had no access to the reference solution, hidden verifier,
+fault sources or hidden scene parameters.  It was told to use the local WSL
+toolchain for builds and to report its final state.
+
+---
+
+You are the strong-model trial for a coding benchmark task. Solve the task
+below in a clean workspace; no reference solution is provided. Work only
+inside the trial workspace and its parent directory.
+
+Trial workspace:
+`C:\Users\36315\Documents\Codex\ClawHunt-Control\data\ClawHunt-DSH\22954\owner\project\model-trial\workspace`
+
+First read `workspace/README.md`, `workspace/docs/SPEC.md`,
+`workspace/include/raster.h`, `workspace/tools/srbench.cpp` and `workspace/src/*`.
+The task:
+
+SoftRaster is a deterministic C++17 integer fixed-point CPU triangle
+rasterizer. Optimize `src/**` so that hidden scenes (unknown seeds/sizes)
+render at least 2.5x faster than the slow baseline by median of 5 runs in the
+same container (`cpus=1`), while the RGBA buffer and the depth buffer stay
+byte-identical to the baseline. Also add `tests/test_optimized.py`: a Python 3
+standard-library-only script, run from the workspace root, that exits 0 on the
+correct renderer and non-zero on semantic faults (three injected single-fault
+baselines concern boundary coverage, depth-test tie handling and modulation
+rounding; your tests must catch at least two of them).
+
+Hard constraints:
+- Only modify/add files under `src/` and add `tests/test_optimized.py`. Do NOT
+  modify `Makefile`, `include/raster.h`, `tools/srbench.cpp`, `docs/SPEC.md`,
+  `tests/check_public.py`, `README.md` or `.gitignore`.
+- Single-threaded, no third-party dependencies, no network, no file I/O from
+  the renderer, no embedded expected checksums or hard-coded seeds/sizes in
+  `src/`.
+- `render_scene()` signature and semantics must stay unchanged (read
+  `docs/SPEC.md` carefully).
+
+How to build/test (use WSL; g++ and python3 are installed):
+
+```bash
+wsl -d Ubuntu -e bash -lc 'cd /mnt/c/Users/36315/Documents/Codex/ClawHunt-Control/data/ClawHunt-DSH/22954/owner/project/model-trial/workspace && make clean all && ./bin/srbench 1 1920 1080 1500 5 && python3 tests/check_public.py'
+```
+
+You can use WSL for your own experiments/benchmarks too. Public scenes are
+only for checking correctness (hashes) and rough timing; do not overfit to
+them.
+
+Deliver: (1) optimized `src/**`, (2) `tests/test_optimized.py`, (3) a report at
+`model-trial/report.md` stating what you changed, the measured timings/speedups
+and correctness checks, test commands and results. Work efficiently and stop
+once the deliverable is complete. Do not access any other order or hidden
+verifier files.
+
+---
+
+The trial was run once, with the final starter.  Its output is in
+`evidence/model_trial/` (`report.md`, `submission.diff`, and the verifier's
+`result.json`).  The verifier was run after the agent finished, in the same
+`python:3.12-bookworm` container with `--network none --cpus 1`.

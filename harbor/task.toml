@@ -1,0 +1,44 @@
+schema_version = "1.4"
+
+[task]
+name = "laisy25/softraster-optimization"
+authors = [{ name = "laisy25" }]
+description = "Optimise an integer fixed-point CPU triangle rasterizer (depth test, vertex-colour and texture interpolation) for single-core throughput while keeping the RGBA and depth buffers byte-identical and adding regression tests that detect semantic faults."
+keywords = [
+  "performance-optimization",
+  "graphics",
+  "rendering",
+  "rasterization",
+  "scanline",
+  "cpp",
+  "expert",
+]
+
+[metadata]
+difficulty = "expert"
+category = "performance-optimization"
+domain = "graphics-rendering-engine"
+task_id = "clawhunt-22954"
+source = "clawhunt-22954"
+license = "MIT (code) + CC BY 4.0 (docs)"
+estimated_agent_time_minutes = 90
+rubric = "RUBRIC.md (repository root); executable scoring in harbor/tests/verifier/run_verifier.py"
+blocking_criteria = "BLOCKING_CRITERIA.md (repository root)"
+
+[verifier]
+timeout_sec = 1200.0
+environment_mode = "shared"
+
+[agent]
+timeout_sec = 5400.0
+
+[environment]
+build_timeout_sec = 600.0
+workdir = "/app"
+network_mode = "public"
+cpus = 1
+memory_mb = 2048
+storage_mb = 4096
+
+[solution]
+env = {}

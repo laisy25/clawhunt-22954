@@ -1,0 +1,96 @@
+# Model trial — DeepSeek V4.1 Flash
+
+## Setup
+
+- **Model**: DeepSeek V4.1 Flash, runtime identifier
+  `deepseek-v4.1-flash-agent` (the only strong model callable in the authoring
+  environment; the same family used to author the task — disclosed below).
+- **Date**: 2026-12-31 (Asia/Shanghai).
+- **Runs**: one.  Not re-rolled or cherry-picked.
+- **Isolation**: the trial agent worked on a clean copy of
+  `harbor/environment/workspace` (starter + `docs/SPEC.md` + public tests +
+  `tools/srbench.cpp`).  It had no access to the reference solution, hidden
+  verifier, fault sources, hidden seeds/sizes or the task author's notes.
+- **Prompt**: `evidence/model_trial/prompt.md`.  It contains the task
+  statement (same contract as `harbor/instruction.md`) and the build/test
+  commands; it does not reveal hidden scenes or the reference algorithm.
+- **Environment used by the agent**: Windows + WSL Ubuntu, `g++ 13.3`,
+  `python3`; builds and measurements were local.  The final scoring was done
+  by the delivered verifier inside `python:3.12-bookworm` (`g++ 12.2`,
+  `cpus = 1`, `--network none`), not on the agent's host numbers.
+
+## What the agent produced
+
+`evidence/model_trial/submission.diff` (26 KB) shows:
+
+- `src/raster.cpp` (only production file changed, 15 KB, no new source files);
+- `tests/test_optimized.py` (8.5 KB, standard library only).
+
+The agent's report (`evidence/model_trial/report.md`) describes:
+
+- incremental edge functions / depth and colour numerators, with the third
+  edge derived as `area - e0 - e1`;
+- exact scanline spans from the three edge half-planes (boundary included);
+- depth division/test before shading, strict `z < buf` kept;
+- per-triangle reciprocal with 128-bit correction instead of 64-bit division;
+- a 256x256 modulation lookup table;
+- generic fast paths for constant-depth / axis-aligned triangles (no seed,
+  size or checksum special-casing);
+- faster framebuffer initialisation and 32-bit pixel stores;
+- a semantic test suite that compiles a small harness against the candidate
+  `src/*.cpp` and compares RGBA **and** depth output with an independent
+  pure-Python implementation of `docs/SPEC.md` over empty, boundary,
+  depth-tie, modulation-rounding and random scenes.
+
+## Verifier score (same verifier as any candidate)
+
+`evidence/model_trial/result.json`, run inside the delivered container:
+
+| Dimension | Score |
+| --- | --- |
+| Correctness (public + hidden, RGBA + depth, determinism) | 35 / 35 |
+| Performance (hidden scenes 3.98x, 4.67x, 3.53x) | 35 / 35 |
+| Code quality (0 warnings, no forbidden calls, no embedded expectations) | 10 / 10 |
+| Test quality (passes candidate, catches 3/3 faults) | 10 / 10 |
+| Scope of change | 5 / 5 |
+| Code style | 5 / 5 |
+| **Total** | **100 / 100** |
+| Blocking BC-1..BC-4 | all pass |
+| **Resolved / reward** | **true / 1.0** |
+
+The three injected faults were all caught by the agent's test file.  The
+verifier reported `network_interfaces = ["lo"]` for the scoring container.
+
+## Starter drift (disclosed)
+
+The trial workspace was created before one cosmetic update to the starter:
+the recorded baseline timings in `tests/check_public.py` were refreshed
+(0.3677/0.7369/0.0981 → 0.4032/0.7341/0.1020 for information only; expected
+hashes unchanged).  The model did not touch that file.  Before the final
+scoring run the starter file in the trial workspace was replaced with the
+final version so that the protected-file hash matched:
+
+- before: `ece0ee0c7d77759d52ba868ac4fb141eda9baf724e866436b2205c3b8389fa52`
+- after:  `974324154b74341f54ffae19b757fec4605cde58e858e58c394370225336b9a0`
+
+The model's `src/raster.cpp` and `tests/test_optimized.py` were not changed.
+The first scoring run (95/100) failed BC-4 only because of this starter
+drift; the final run after refreshing that one file scored 100/100.
+
+## Honest limitations
+
+- **Same-family model.**  The only locally callable strong model is DeepSeek
+  V4.1 Flash, the same family as the authoring agent.  This is not an
+  independent-model evaluation and is not presented as one.  GPT, Claude and
+  Gemini trials would require an endpoint and quota that were not available.
+- **Single run.**  One trial, no success-rate estimate.  It shows the task is
+  solvable end-to-end by a strong coding agent in one session (roughly 15
+  minutes) and that the gates are reachable; it does not establish a
+  difficulty distribution.
+- **Agent environment vs verifier environment.**  The agent measured with
+  `g++ 13.3` on the host; scoring rebuilt and re-measured with `g++ 12.2` in
+  the delivered container.  The integer output was bit-identical and the
+  speedups stayed above 3.5x.
+- The trial was run in a local workspace, not through Harbor's agent loop.
+  Harbor itself was exercised separately with the `oracle` and `nop` agents
+  (see `evidence/harbor_oracle.json`, `evidence/harbor_nop.json`).
