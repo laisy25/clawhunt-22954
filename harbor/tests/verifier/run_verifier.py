@@ -388,9 +388,11 @@ def main() -> int:
             "pass_on_reference": False,
             "reference_faults": [],
             "reference_faults_failed": 0,
+            "reference_faults_probe_ok": 0,
             "calls_impl_directly": False,
             "faults": [],
             "caught": 0,
+            "faults_probe_ok": 0,
             "non_trivial": False,
             "score": 0,
         }
@@ -590,11 +592,13 @@ def main() -> int:
                 return bool(res.get("probe", {}).get("probe_ok"))
 
             # BC-3 is decided by the verifier-checked random-probe report, not
-            # by the candidate test's exit code.  The probe report must contain
-            # the actual hashes of the case renderer and the correct
-            # matches_expected verdict (expected hashes are sometimes
-            # deliberately wrong).  Exit codes are recorded for diagnostics
-            # only.
+            # by the candidate test's normal-mode exit code.  The probe report
+            # must contain the actual hashes of the case renderer and the
+            # correct matches_expected verdict (expected hashes are sometimes
+            # deliberately wrong); the probe-mode exit must follow that
+            # verdict.  Normal-mode exit codes are recorded for diagnostics
+            # only.  A fault counts only when the probe was reported correctly
+            # and the fault actually changed the output on the probe scene.
             cand_result = results["candidate"]
             test_quality["candidate_run"] = cand_result
             test_quality["pass_on_candidate"] = probe_ok(cand_result)
@@ -611,30 +615,39 @@ def main() -> int:
             test_quality["reference_control_run"] = reference_result
             test_quality["pass_on_reference"] = probe_ok(reference_result)
 
+            def fault_visible(res: dict) -> bool:
+                return bool(res.get("probe", {}).get("control_differs_from_correct"))
+
             for label in ("reference_fault_modulate", "reference_fault_wrap", "reference_fault_green"):
                 fres = results[label]
-                failed = bool(fres.get("build_ok") and probe_ok(fres))
+                failed = bool(fres.get("build_ok") and probe_ok(fres) and fault_visible(fres))
                 test_quality["reference_faults"].append({
                     "name": label,
                     "build_ok": bool(fres.get("build_ok")),
                     "failed_as_expected": failed,
                     "probe_ok": probe_ok(fres),
+                    "control_differs_from_correct": fault_visible(fres),
                     "returncode": fres["returncode"],
                     "tail": fres["tail"][-400:],
                 })
             test_quality["reference_faults_failed"] = sum(
                 1 for f in test_quality["reference_faults"] if f.get("failed_as_expected"))
+            test_quality["reference_faults_probe_ok"] = sum(
+                1 for f in test_quality["reference_faults"] if f.get("probe_ok"))
 
             for name in FAULT_NAMES:
                 fres = results[f"fault_{name}"]
-                caught = bool(fres.get("build_ok") and probe_ok(fres))
+                caught = bool(fres.get("build_ok") and probe_ok(fres) and fault_visible(fres))
                 test_quality["faults"].append({
                     "name": name, "build_ok": bool(fres.get("build_ok")),
                     "caught": caught, "probe_ok": probe_ok(fres),
+                    "control_differs_from_correct": fault_visible(fres),
                     "returncode": fres["returncode"],
                     "tail": fres["tail"][-400:],
                 })
             test_quality["caught"] = sum(1 for f in test_quality["faults"] if f.get("caught"))
+            test_quality["faults_probe_ok"] = sum(
+                1 for f in test_quality["faults"] if f.get("probe_ok"))
 
         # Scores.
         correctness_score = 35 if correctness_pass else 0
@@ -658,11 +671,11 @@ def main() -> int:
             tq_score += 1
         if tq["reference_faults_failed"] >= 2:
             tq_score += 1
-        if tq["reference_faults_failed"] == 3:
+        if tq["reference_faults_probe_ok"] == 3:
             tq_score += 1
         if tq["caught"] >= 2:
             tq_score += 2
-        if tq["caught"] == 3:
+        if tq["faults_probe_ok"] == 3:
             tq_score += 1
         tq["score"] = tq_score
 
@@ -673,7 +686,8 @@ def main() -> int:
         bc3 = bool(tq["file_exists"] and tq["pass_on_candidate"] and
                    tq["pass_on_baseline_control"] and tq["pass_on_placebo"] and
                    tq["pass_on_reference"] and tq["reference_faults_failed"] >= 2 and
-                   tq["caught"] >= 2 and not tq.get("calls_impl_directly"))
+                   tq["caught"] >= 2 and tq["reference_faults_probe_ok"] == 3 and
+                   tq["faults_probe_ok"] == 3 and not tq.get("calls_impl_directly"))
         bc4 = bool(scope["scope_ok"] and quality["clean_ok"] and quality["hardcode_ok"])
 
         total = (correctness_score + performance_score + quality["score"] +

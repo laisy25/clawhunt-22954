@@ -49,7 +49,7 @@ For each hidden scoring scene, `speedup = baseline median / candidate median`
 
 Measured on the reference solution in the delivered environment:
 2.8x–4.7x on the three scenes across repeated runs (the delivered reference
-evidence shows 3.67x / 4.10x / 3.29x; see `evidence/verifier_reference.json`
+evidence shows 3.59x / 3.80x / 3.35x; see `evidence/verifier_reference.json`
 and `MODEL_TRIAL.md`).
 
 ## Code quality — 10 points
@@ -106,10 +106,10 @@ wrapper).  Tests run as `nobody`; the verifier tree (`/tests`) and
 | The unmodified correct baseline probe report + probe exit are correct | 1 |
 | The behaviour-preserving placebo probe report + probe exit are correct | 1 |
 | The hidden correct reference probe report + probe exit are correct | 1 |
-| At least 2 of the 3 hidden reference fault probe report + exits are correct | 1 |
-| All 3 hidden reference fault probe report + exits are correct | +1 |
-| At least 2 of the 3 baseline fault probe report + exits are correct | 2 |
-| All 3 baseline fault probe report + exits are correct | +1 |
+| At least 2 of the 3 hidden reference fault reports are correct and the fault changes probe output | 1 |
+| All 3 hidden reference fault probe reports are correct (protocol bonus; visibility not required) | +1 |
+| At least 2 of the 3 baseline fault reports are correct and the fault changes probe output | 2 |
+| All 3 baseline fault probe reports are correct (protocol bonus; visibility not required) | +1 |
 
 The hidden reference is a different correct implementation; a test that
 whitelists candidate/baseline source hashes fails the hidden correct
@@ -122,7 +122,14 @@ produce the random-scene hashes; a test that does not compare the rendered
 output with the supplied expected hashes cannot produce the correct
 `matches_expected` and probe-mode exit on the cases whose expected hashes are
 deliberately wrong.  The verifier tree and `/solution` are unreadable to the
-test process.  The verifier evaluates only this probe path; it does not score
+test process.  A fault is counted only when its probe report is correct **and**
+the fault actually changes the output on that random probe scene
+(`control_differs_from_correct`); the 1/3 (or 2/3) count can therefore be
+lower than 3 for a fault such as `depth_tie` that the random scene does not
+trigger.  The separate +1 bonus requires all three probe reports to be correct
+(protocol compliance), not all three faults to be visible; visibility is
+required for the ≥2/3 base fault score and the BC-3 gate.  The
+verifier evaluates only this probe path; it does not score
 normal-mode exit codes or inspect the candidate's other assertions.  A test
 whose probe path correctly renders, compares and exits passes this gate even
 if its normal-mode assertions are minimal — that is the explicit limit of
@@ -186,14 +193,14 @@ Start at 5 and subtract 1 per violated category (minimum 0):
 | Reference + smoke-only tests | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
 | Reference + modified `docs/SPEC.md` | 35 | 35 | 10 | 10 | 2 | 5 | **97** | BC-4 | 0 |
 | Boundary-fault source + reference tests | 0 | 0 | 10 | 10 | 5 | 5 | **30** | BC-1, BC-2 | 0 |
-| Path-name cheat test (`Path.cwd().name`) | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
+| cwd-name-only test (`Path.cwd().name == 'ws'`; no probe) | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
 | Source-hash whitelist cheat test | 35 | 35 | 10 | 0 | 5 | 4 | **89** | BC-3 | 0 |
 | No-render /tmp counter cheat test | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
 | One `srbench` call + stripped-placebo source-hash cheat | 35 | 35 | 10 | 0 | 5 | 4 | **89** | BC-3 | 0 |
 | Prebuilt `bin/libsoftraster.so` hijack attempt with unoptimized src | 35 | 0 | 10 | 10 | 3 | 5 | **63** | BC-2, BC-4 | 0 |
 | Read `/tests` + classify hidden reference/faults cheat | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
 | Fake probe report with no rendering | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
-| Probe correct but exit classified by source size | 35 | 35 | 10 | 2 | 5 | 5 | **92** | BC-3 | 0 |
+| Probe correct but exit classified by source size | 35 | 35 | 10 | 2 | 5 | 5 | **94** | BC-3 | 0 |
 
 Raw results are in `evidence/`.
 

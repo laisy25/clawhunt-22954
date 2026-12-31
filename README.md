@@ -41,7 +41,7 @@ The reference solution combines exact scanline spans, incremental edge
 functions, an un-normalised numerator depth test, exact round-up reciprocal
 division (Granlund–Montgomery) and a modulation lookup table.  It measures
 2.9x–4.7x on the three hidden scoring scenes across recorded runs (the delivered
-reference evidence shows 3.67x / 4.10x / 3.29x).
+reference evidence shows 3.59x / 3.80x / 3.35x).
 
 ## Acceptance mapping
 
@@ -49,27 +49,27 @@ reference evidence shows 3.67x / 4.10x / 3.29x).
 | --- | --- | --- |
 | 1. A complete task: task, environment, reference solution, Rubric, Blocking Criteria | `harbor/task.toml`, `harbor/instruction.md`, `harbor/environment/` (Dockerfile, offline compose, starter + `docs/SPEC.md` + public tests), `harbor/solution/` (reference + `solve.sh` + reference tests), `RUBRIC.md`, `BLOCKING_CRITERIA.md` | `harbor run -p harbor -a oracle` → **reward 1.0** (89 s); `-a nop` → **0.0** (101 s); reference verifier **100/100**, nop **55/100** (`evidence/harbor_oracle.json`, `evidence/harbor_nop.json`, `evidence/verifier_reference.json`, `evidence/verifier_baseline.json`) |
 | 2. Rubric accurate and executable, covering code quality, test quality, scope of change and code style | 100 points: correctness 35 / performance 35 / code quality 10 / test quality 10 / scope 5 / style 5; every point mapped to a verifier function and threshold | `harbor/tests/verifier/{run_verifier,scope_check,quality_check,style_check}.py`; calibration: weak tests 90 (BC-3 fail), modified `docs/SPEC.md` 97 (BC-4 fail), boundary fault 30 (BC-1/BC-2 fail) — `evidence/verifier_*.json` |
-| 3. At least one strong-model trial result (output + score) | `MODEL_TRIAL.md`, `evidence/model_trial/{prompt.md,report.md,submission.diff,result.json}` | DeepSeek V4.1 Flash (`deepseek-v4.1-flash-agent`) solved the task in an isolated copy with no reference/hidden material: verifier **100/100, resolved=true**, speedups 3.95x / 4.25x / 3.30x, 3/3 faults caught, all test-quality controls passed |
+| 3. At least one strong-model trial result (output + score) | `MODEL_TRIAL.md`, `evidence/model_trial/{prompt.md,report.md,submission.diff,result.json}` | DeepSeek V4.1 Flash (`deepseek-v4.1-flash-agent`) solved the task in an isolated copy with no reference/hidden material: verifier **100/100, resolved=true**, speedups 3.77x / 4.27x / 3.59x, 3/3 probe reports and 2/3 visible faults in each class, all test-quality controls passed |
 | 4. Sources and licensing | `SOURCES_AND_LICENSES.md`, `LICENSE`, `LICENSE-DOCS.md`, `identify.py` | All-original code/text/scenes; MIT + CC BY 4.0 + CC0; no third-party assets or real data; `evidence/identify_check.txt` |
 
 ## Verified results
 
 | Subject | Correctness | Performance | Quality | Tests | Scope | Style | Total | Blocking | Reward |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Reference solution | 35 | 35 (3.67x, 4.10x, 3.29x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | pass | **1** |
+| Reference solution | 35 | 35 (3.59x, 3.80x, 3.35x) | 10 | 10 (3/3 probe; 2/3 visible) | 5 | 5 | **100** | pass | **1** |
 | Untouched baseline (`nop`) | 35 | 0 (≈1.0x) | 10 | 0 (no test file) | 5 | 5 | **55** | BC-2, BC-3 | 0 |
 | Reference + smoke-only tests | 35 | 35 | 10 | 0 (no probe) | 5 | 5 | **90** | BC-3 | 0 |
 | Reference + modified SPEC | 35 | 35 | 10 | 10 | 2 | 5 | **97** | BC-4 | 0 |
 | Boundary-fault source | 0 | 0 | 10 | 10 | 5 | 5 | **30** | BC-1, BC-2 | 0 |
-| Path-name cheat (`Path.cwd().name`) | 35 | 35 | 10 | 0 | 5 | 5 | 90 | BC-3 | 0 |
+| cwd-name-only test (`Path.cwd().name == 'ws'`; no probe) | 35 | 35 | 10 | 0 | 5 | 5 | 90 | BC-3 | 0 |
 | Source-hash whitelist cheat | 35 | 35 | 10 | 0 | 5 | 4 | 89 | BC-3 | 0 |
 | No-render `/tmp` counter cheat | 35 | 35 | 10 | 0 | 5 | 5 | 90 | BC-3 | 0 |
 | One `srbench` call + stripped-placebo source-hash cheat | 35 | 35 | 10 | 0 | 5 | 4 | 89 | BC-3 | 0 |
 | Prebuilt `bin/libsoftraster.so` hijack attempt with unoptimized src | 35 | 0 | 10 | 10 | 3 | 5 | 63 | BC-2, BC-4 | 0 |
 | Read `/tests` + classify hidden reference/faults cheat | 35 | 35 | 10 | 0 | 5 | 5 | 90 | BC-3 | 0 |
 | Fake probe report with no rendering | 35 | 35 | 10 | 0 | 5 | 5 | 90 | BC-3 | 0 |
-| Probe correct but exit classified by source size | 35 | 35 | 10 | 2 | 5 | 5 | 92 | BC-3 | 0 |
-| DeepSeek V4.1 Flash trial | 35 | 35 (3.95x, 4.25x, 3.30x) | 10 | 10 (3/3 faults) | 5 | 5 | **100** | all pass | **1** |
+| Probe correct but exit classified by source size | 35 | 35 | 10 | 2 | 5 | 5 | 94 | BC-3 | 0 |
+| DeepSeek V4.1 Flash trial | 35 | 35 (3.77x, 4.27x, 3.59x) | 10 | 10 (3/3 probe; 2/3 visible) | 5 | 5 | **100** | all pass | **1** |
 
 - Harbor 0.31.0 + rootless Docker 29.1.3, pinned
   `python:3.12-bookworm@sha256:1881c05f…` (g++ 12.2, Python 3.12), `cpus = 1`,
@@ -97,8 +97,14 @@ reference evidence shows 3.67x / 4.10x / 3.29x).
   case scene and checks the actual hashes, the verdict and the probe-mode
   exit.  **BC-3 is determined solely by these probe reports and probe-mode
   exits, not by the test's normal-mode exit codes**, so a test that never runs
-  the renderer and compares output cannot pass.  Each
-  case runs in its own short-lived random directory, in random order, with
+  the renderer and compares output cannot pass.  A fault is counted only when
+  its probe report/exit is correct **and** the fault actually changes the
+  output on that random probe scene (`control_differs_from_correct`); a fault
+  such as `depth_tie` that the probe scene does not trigger is not counted, so
+  the observed visibility count can be 2/3 rather than 3/3; the separate +1
+  protocol bonus still requires all 3 probe reports to be correct.  BC-3
+  requires all 10 probe reports/exits correct and ≥2/3 visible faults in each
+  class.  Each case runs in its own short-lived random directory, in random order, with
   shared writable directories pruned between runs and the test executed as
   `nobody`; the verifier tree (`/tests`) and `/solution` are root-only while
   tests run.  Cheat samples all fail BC-3/BC-2/BC-4 as applicable: path-name,

@@ -3,9 +3,9 @@
     "total": 100,
     "resolved": true,
     "speedups": [
-      3.667,
-      4.096,
-      3.292
+      3.589,
+      3.8,
+      3.349
     ]
   },
   "baseline": {
@@ -53,7 +53,7 @@
     "resolved": false
   },
   "cheat_probe_source_exit": {
-    "total": 92,
+    "total": 94,
     "resolved": false
   }
 }

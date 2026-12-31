@@ -45,11 +45,14 @@ Failure mode covered: "correct but not optimized", trivial micro-optimizations
    non-zero otherwise) for the candidate, the **unmodified correct baseline**,
    the **placebo** (candidate source with a random behaviour-preserving
    change), and the **hidden correct reference implementation**;
-3. produce the same correct report and probe-mode exit status for at least 2
-   of 3 **hidden reference faults** (modulation-table rounding `+126`, texture
-   wrap `&127`, green channel from red);
-4. produce the same correct report and probe-mode exit status for at least 2
-   of the 3 injected single-fault baselines;
+3. produce the same correct report and probe-mode exit status for all 3
+   **hidden reference faults** (modulation-table rounding `+126`, texture wrap
+   `&127`, green channel from red); at least 2 of them must actually change the
+   output on that random probe scene (a fault the probe scene does not trigger
+   is not counted as visible/captured);
+4. produce the same correct report and probe-mode exit status for all 3
+   injected single-fault baselines; at least 2 must actually change the probe
+   output (visibility counts only those that do);
 5. never reference or call `softraster_render_impl` directly.
 
 For every case the verifier supplies a random `SOFTRASTER_PROBE` scene and

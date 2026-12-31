@@ -54,8 +54,8 @@
         "triangles": 1500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.383845639,
-        "candidate_sec": 0.114363696
+        "baseline_sec": 0.371859707,
+        "candidate_sec": 0.112415291
       },
       {
         "seed": 2,
@@ -64,8 +64,8 @@
         "triangles": 3000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.707025115,
-        "candidate_sec": 0.162613703
+        "baseline_sec": 0.721898661,
+        "candidate_sec": 0.152718011
       },
       {
         "seed": 3,
@@ -74,8 +74,8 @@
         "triangles": 800,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.10064678,
-        "candidate_sec": 0.036293728
+        "baseline_sec": 0.091747948,
+        "candidate_sec": 0.031763886
       },
       {
         "seed": 101,
@@ -84,8 +84,8 @@
         "triangles": 1600,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.408427016,
-        "candidate_sec": 0.109196875
+        "baseline_sec": 0.406594284,
+        "candidate_sec": 0.108042345
       },
       {
         "seed": 202,
@@ -94,8 +94,8 @@
         "triangles": 2500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.613562834,
-        "candidate_sec": 0.159223644
+        "baseline_sec": 0.573355529,
+        "candidate_sec": 0.139491414
       },
       {
         "seed": 303,
@@ -104,8 +104,8 @@
         "triangles": 1200,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.211073954,
-        "candidate_sec": 0.072133569
+        "baseline_sec": 0.214714353,
+        "candidate_sec": 0.076275081
       },
       {
         "seed": 404,
@@ -114,8 +114,8 @@
         "triangles": 1000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.114171306,
-        "candidate_sec": 0.034871227
+        "baseline_sec": 0.114413284,
+        "candidate_sec": 0.035716449
       }
     ],
     "determinism": true,
@@ -127,13 +127,13 @@
       "width": 1920,
       "height": 1080,
       "triangles": 1600,
-      "baseline_sec": 0.408427016,
-      "candidate_sec": 0.109196875,
-      "speedup": 3.74,
+      "baseline_sec": 0.406594284,
+      "candidate_sec": 0.108042345,
+      "speedup": 3.555,
       "round_speedups": [
-        3.74,
-        3.724,
-        3.762
+        3.763,
+        3.555,
+        3.044
       ],
       "pass_2_5": true
     },
@@ -142,13 +142,13 @@
       "width": 1920,
       "height": 1080,
       "triangles": 2500,
-      "baseline_sec": 0.613562834,
-      "candidate_sec": 0.159223644,
-      "speedup": 3.915,
+      "baseline_sec": 0.573355529,
+      "candidate_sec": 0.139491414,
+      "speedup": 4.11,
       "round_speedups": [
-        3.853,
-        4.67,
-        3.915
+        4.11,
+        4.274,
+        3.984
       ],
       "pass_2_5": true
     },
@@ -157,13 +157,13 @@
       "width": 1600,
       "height": 900,
       "triangles": 1200,
-      "baseline_sec": 0.211073954,
-      "candidate_sec": 0.072133569,
-      "speedup": 3.246,
+      "baseline_sec": 0.214714353,
+      "candidate_sec": 0.076275081,
+      "speedup": 3.077,
       "round_speedups": [
-        2.926,
-        3.312,
-        3.246
+        2.815,
+        3.403,
+        3.077
       ],
       "pass_2_5": true
     }
@@ -180,6 +180,7 @@
         "build_ok": true,
         "failed_as_expected": true,
         "probe_ok": true,
+        "control_differs_from_correct": true,
         "returncode": 1,
         "tail": ""
       },
@@ -188,6 +189,7 @@
         "build_ok": true,
         "failed_as_expected": true,
         "probe_ok": true,
+        "control_differs_from_correct": true,
         "returncode": 1,
         "tail": ""
       },
@@ -196,11 +198,13 @@
         "build_ok": true,
         "failed_as_expected": true,
         "probe_ok": true,
+        "control_differs_from_correct": true,
         "returncode": 1,
         "tail": ""
       }
     ],
     "reference_faults_failed": 3,
+    "reference_faults_probe_ok": 3,
     "calls_impl_directly": false,
     "faults": [
       {
@@ -208,14 +212,16 @@
         "build_ok": true,
         "caught": true,
         "probe_ok": true,
+        "control_differs_from_correct": true,
         "returncode": 1,
         "tail": ""
       },
       {
         "name": "depth_tie",
         "build_ok": true,
-        "caught": true,
+        "caught": false,
         "probe_ok": true,
+        "control_differs_from_correct": false,
         "returncode": 0,
         "tail": ""
       },
@@ -224,25 +230,27 @@
         "build_ok": true,
         "caught": true,
         "probe_ok": true,
+        "control_differs_from_correct": true,
         "returncode": 1,
         "tail": ""
       }
     ],
-    "caught": 3,
+    "caught": 2,
+    "faults_probe_ok": 3,
     "non_trivial": true,
     "score": 10,
     "probe_fake_case": "reference_control",
     "execution_order": [
-      "reference_control",
-      "fault_modulate",
-      "candidate",
       "baseline_control",
-      "reference_fault_wrap",
-      "fault_depth_tie",
       "reference_fault_modulate",
       "placebo",
-      "reference_fault_green",
-      "fault_boundary"
+      "reference_fault_wrap",
+      "candidate",
+      "reference_control",
+      "fault_boundary",
+      "fault_modulate",
+      "fault_depth_tie",
+      "reference_fault_green"
     ],
     "candidate_run": {
       "label": "candidate",
@@ -251,23 +259,23 @@
       "tail": "",
       "build_ok": true,
       "probe": {
-        "seed": 853523,
+        "seed": 899443,
         "width": 96,
         "height": 64,
         "triangles": 12,
-        "actual_rgba": "3504a8f1ebb6d1f9",
-        "actual_depth": "da3e6d0fc95ccd1a",
-        "expected_rgba": "3504a8f1ebb6d1f9",
-        "expected_depth": "da3e6d0fc95ccd1a",
+        "actual_rgba": "723852072acf2b82",
+        "actual_depth": "8c8d2bec2aec92de",
+        "expected_rgba": "723852072acf2b82",
+        "expected_depth": "8c8d2bec2aec92de",
         "expected_matches_actual": true,
         "reported": {
-          "rgba_fnv1a": "3504a8f1ebb6d1f9",
-          "depth_fnv1a": "da3e6d0fc95ccd1a",
+          "rgba_fnv1a": "723852072acf2b82",
+          "depth_fnv1a": "8c8d2bec2aec92de",
           "matches_expected": true
         },
         "probe_ok": true,
-        "expected_correct_rgba": "3504a8f1ebb6d1f9",
-        "expected_correct_depth": "da3e6d0fc95ccd1a",
+        "expected_correct_rgba": "723852072acf2b82",
+        "expected_correct_depth": "8c8d2bec2aec92de",
         "control_differs_from_correct": false
       }
     },
@@ -278,23 +286,23 @@
       "tail": "",
       "build_ok": true,
       "probe": {
-        "seed": 842770,
+        "seed": 771837,
         "width": 96,
         "height": 64,
         "triangles": 12,
-        "actual_rgba": "23677c0e90261c86",
-        "actual_depth": "9650085d20fd00de",
-        "expected_rgba": "23677c0e90261c86",
-        "expected_depth": "9650085d20fd00de",
+        "actual_rgba": "c6f1155830b08921",
+        "actual_depth": "23f4e7fea1bad244",
+        "expected_rgba": "c6f1155830b08921",
+        "expected_depth": "23f4e7fea1bad244",
         "expected_matches_actual": true,
         "reported": {
-          "rgba_fnv1a": "23677c0e90261c86",
-          "depth_fnv1a": "9650085d20fd00de",
+          "rgba_fnv1a": "c6f1155830b08921",
+          "depth_fnv1a": "23f4e7fea1bad244",
           "matches_expected": true
         },
         "probe_ok": true,
-        "expected_correct_rgba": "23677c0e90261c86",
-        "expected_correct_depth": "9650085d20fd00de",
+        "expected_correct_rgba": "c6f1155830b08921",
+        "expected_correct_depth": "23f4e7fea1bad244",
         "control_differs_from_correct": false
       }
     },
@@ -305,23 +313,23 @@
       "tail": "",
       "build_ok": true,
       "probe": {
-        "seed": 868866,
+        "seed": 707833,
         "width": 96,
         "height": 64,
         "triangles": 12,
-        "actual_rgba": "377dc092f6e7f248",
-        "actual_depth": "9de9a21b2f1e3bfa",
-        "expected_rgba": "377dc092f6e7f248",
-        "expected_depth": "9de9a21b2f1e3bfa",
+        "actual_rgba": "a1584998755c7976",
+        "actual_depth": "c482e49986113a6f",
+        "expected_rgba": "a1584998755c7976",
+        "expected_depth": "c482e49986113a6f",
         "expected_matches_actual": true,
         "reported": {
-          "rgba_fnv1a": "377dc092f6e7f248",
-          "depth_fnv1a": "9de9a21b2f1e3bfa",
+          "rgba_fnv1a": "a1584998755c7976",
+          "depth_fnv1a": "c482e49986113a6f",
           "matches_expected": true
         },
         "probe_ok": true,
-        "expected_correct_rgba": "377dc092f6e7f248",
-        "expected_correct_depth": "9de9a21b2f1e3bfa",
+        "expected_correct_rgba": "a1584998755c7976",
+        "expected_correct_depth": "c482e49986113a6f",
         "control_differs_from_correct": false
       }
     },
@@ -332,23 +340,23 @@
       "tail": "",
       "build_ok": true,
       "probe": {
-        "seed": 739871,
+        "seed": 885329,
         "width": 96,
         "height": 64,
         "triangles": 12,
-        "actual_rgba": "b93c489328933830",
-        "actual_depth": "5ef6c06ce80f5fd1",
-        "expected_rgba": "12371eb256ad0668",
-        "expected_depth": "a790fc155dde251d",
+        "actual_rgba": "645d64dba8417edf",
+        "actual_depth": "97a86539d16d5958",
+        "expected_rgba": "85de86e810287d6f",
+        "expected_depth": "bf7a177cfac3a692",
         "expected_matches_actual": false,
         "reported": {
-          "rgba_fnv1a": "b93c489328933830",
-          "depth_fnv1a": "5ef6c06ce80f5fd1",
+          "rgba_fnv1a": "645d64dba8417edf",
+          "depth_fnv1a": "97a86539d16d5958",
           "matches_expected": false
         },
         "probe_ok": true,
-        "expected_correct_rgba": "b93c489328933830",
-        "expected_correct_depth": "5ef6c06ce80f5fd1",
+        "expected_correct_rgba": "645d64dba8417edf",
+        "expected_correct_depth": "97a86539d16d5958",
         "control_differs_from_correct": false
       }
     }

@@ -49,16 +49,18 @@ The agent's report (`evidence/model_trial/report.md`) describes:
 | Dimension | Score |
 | --- | --- |
 | Correctness (public + hidden, RGBA + depth, determinism) | 35 / 35 |
-| Performance (hidden scenes 3.95x, 4.25x, 3.30x) | 35 / 35 |
+| Performance (hidden scenes 3.77x, 4.27x, 3.59x) | 35 / 35 |
 | Code quality (0 warnings, no forbidden calls, no embedded expectations) | 10 / 10 |
-| Test quality (passes candidate, correct baseline, placebo and hidden correct reference; fails 3/3 hidden reference faults and 3/3 baseline faults) | 10 / 10 |
+| Test quality (passes candidate, correct baseline, placebo and hidden correct reference; 3/3 probe reports and 2/3 visibly differing faults in each class) | 10 / 10 |
 | Scope of change | 5 / 5 |
 | Code style | 5 / 5 |
 | **Total** | **100 / 100** |
 | Blocking BC-1..BC-4 | all pass |
 | **Resolved / reward** | **true / 1.0** |
 
-The three injected faults were all caught by the agent's test file.  The
+The agent's test file catches the three injected faults in its normal mode;
+the current probe-based BC-3 counts 3/3 probe reports and 2/3 visibly
+differing faults in each class.  The
 verifier reported `network_interfaces = ["lo"]` for the scoring container.
 
 ## Starter drift (disclosed)
@@ -93,7 +95,7 @@ only, `check_public.py` drift), then
 then **100/100, resolved=true** after the placebo / negative controls, and
 finally **100/100, resolved=true** after the trusted-wrapper change
 (`pass_on_candidate=true`, `pass_on_placebo=true`, `pass_on_reference=true`,
-3/3 hidden reference faults and 3/3 baseline faults).  The verified
+3/3 probe reports and 2/3 visibly differing faults in each class).  The verified
 trial submission is the diff in
 `evidence/model_trial/submission.diff` (`src/raster.cpp` + new
 `tests/test_optimized.py` only).
@@ -117,7 +119,8 @@ against controlled renderers without exposing verifier state:
   so it runs against the hidden correct reference and reference-fault controls
   like any candidate test.
 - Re-scored with the final verifier: **100/100, resolved=true**, all controls
-  pass, 3/3 faults (`evidence/model_trial/result.json`).  Output semantics and
+  pass, 3/3 probe reports and 2/3 visible faults in each class
+  (`evidence/model_trial/result.json`).  Output semantics and
   the model's algorithm are unchanged.
 - The trial test gained a small probe-mode block (reads
   `SOFTRASTER_PROBE`/`SOFTRASTER_REPORT`, runs `bin/srbench` on the random
@@ -141,8 +144,11 @@ in `harbor/tests/verifier/faults/`.  The delivered faults are: boundary
 exclusion (`e <= 0` instead of `e < 0`), depth-tie acceptance (skip only when
 `z > zbuf`, so equal depth overwrites), and floor modulation
 (`(c*t)/255` instead of `(c*t+127)/255`).  The final verifier run evaluated
-the agent's unmodified test file directly against those shipped faults and
-recorded 3/3 catches in `evidence/model_trial/result.json`.
+the model's unmodified test file directly against those shipped faults and
+recorded 3/3 probe reports plus 2/3 visibly differing faults in each class in
+`evidence/model_trial/result.json` (the normal-mode suite still catches all
+three; the current BC-3 counts a fault only when it also changes the probe
+scene output).
 
 ## Honest limitations
 

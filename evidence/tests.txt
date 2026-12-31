@@ -1,19 +1,19 @@
 === baseline: make && python3 tests/check_public.py ===
-make: Entering directory '/tmp/softraster-local-me81lg4o/baseline'
+make: Entering directory '/tmp/softraster-local-p11zk685/baseline'
 make: Nothing to be done for 'all'.
-make: Leaving directory '/tmp/softraster-local-me81lg4o/baseline'
-seed=1 1920x1080 tris=1500: OK median=0.3664s (vs recorded baseline 0.4032s -> 1.10x)
-seed=2 1920x1080 tris=3000: OK median=0.7434s (vs recorded baseline 0.7341s -> 0.99x)
-seed=3 1280x720 tris=800: OK median=0.1070s (vs recorded baseline 0.1020s -> 0.95x)
+make: Leaving directory '/tmp/softraster-local-p11zk685/baseline'
+seed=1 1920x1080 tris=1500: OK median=0.3681s (vs recorded baseline 0.4032s -> 1.10x)
+seed=2 1920x1080 tris=3000: OK median=0.7241s (vs recorded baseline 0.7341s -> 1.01x)
+seed=3 1280x720 tris=800: OK median=0.0966s (vs recorded baseline 0.1020s -> 1.06x)
 public check: PASS
 
 === reference: check_public ===
-make: Entering directory '/tmp/softraster-local-me81lg4o/reference'
+make: Entering directory '/tmp/softraster-local-p11zk685/reference'
 make: Nothing to be done for 'all'.
-make: Leaving directory '/tmp/softraster-local-me81lg4o/reference'
-seed=1 1920x1080 tris=1500: OK median=0.1062s (vs recorded baseline 0.4032s -> 3.80x)
-seed=2 1920x1080 tris=3000: OK median=0.1890s (vs recorded baseline 0.7341s -> 3.88x)
-seed=3 1280x720 tris=800: OK median=0.0333s (vs recorded baseline 0.1020s -> 3.07x)
+make: Leaving directory '/tmp/softraster-local-p11zk685/reference'
+seed=1 1920x1080 tris=1500: OK median=0.1071s (vs recorded baseline 0.4032s -> 3.76x)
+seed=2 1920x1080 tris=3000: OK median=0.1496s (vs recorded baseline 0.7341s -> 4.91x)
+seed=3 1280x720 tris=800: OK median=0.0331s (vs recorded baseline 0.1020s -> 3.08x)
 public check: PASS
 
 === reference: test_optimized ===
