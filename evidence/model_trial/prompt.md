@@ -66,7 +66,11 @@ verifier files.
 
 ---
 
-The trial was run once, with the final starter.  Its output is in
+The trial was run once, with the starter as it existed at trial time.  Two
+protected starter files (`tests/check_public.py` and `docs/SPEC.md`) and the
+starter `README.md` were refreshed afterwards without changing the task's
+output semantics; `MODEL_TRIAL.md` records the before/after hashes and the
+scoring history.  The output is in
 `evidence/model_trial/` (`report.md`, `submission.diff`, and the verifier's
 `result.json`).  The verifier was run after the agent finished, in the same
 `python:3.12-bookworm` container with `--network none --cpus 1`.

@@ -28,9 +28,10 @@ compiled fragment shader.  The candidate must:
 1. make every hidden scoring scene at least **2.5x** faster by median of 5
    runs (`cpus = 1`, same container) than the pristine baseline, while the
    RGBA and depth buffers stay **byte-identical**;
-2. add `tests/test_optimized.py`, which must pass on the reference and fail on
-   at least 2 of 3 injected semantic faults (boundary coverage, depth tie,
-   modulation rounding).
+2. add `tests/test_optimized.py`, which must pass on the candidate, the
+   unmodified correct baseline and a harmless placebo mutation of the candidate
+   source, fail on a hidden wrong-output renderer, and fail on at least 2 of 3
+   injected semantic faults (boundary coverage, depth tie, modulation rounding).
 
 The reference solution combines exact scanline spans, incremental edge
 functions, an un-normalised numerator depth test, exact round-up reciprocal
