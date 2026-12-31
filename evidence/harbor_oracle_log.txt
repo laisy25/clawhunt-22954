@@ -54,8 +54,8 @@ cpus: 32
         "triangles": 1500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.360471797,
-        "candidate_sec": 0.11920929
+        "baseline_sec": 0.352751123,
+        "candidate_sec": 0.10485544
       },
       {
         "seed": 2,
@@ -64,8 +64,8 @@ cpus: 32
         "triangles": 3000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.687223011,
-        "candidate_sec": 0.137312332
+        "baseline_sec": 0.686704039,
+        "candidate_sec": 0.156858946
       },
       {
         "seed": 3,
@@ -74,8 +74,8 @@ cpus: 32
         "triangles": 800,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.096426834,
-        "candidate_sec": 0.031531905
+        "baseline_sec": 0.09114958,
+        "candidate_sec": 0.034961796
       },
       {
         "seed": 101,
@@ -84,8 +84,8 @@ cpus: 32
         "triangles": 1600,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.393231209,
-        "candidate_sec": 0.12766164
+        "baseline_sec": 0.375006429,
+        "candidate_sec": 0.102849003
       },
       {
         "seed": 202,
@@ -94,8 +94,8 @@ cpus: 32
         "triangles": 2500,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.602663113,
-        "candidate_sec": 0.155219826
+        "baseline_sec": 0.569216097,
+        "candidate_sec": 0.140550579
       },
       {
         "seed": 303,
@@ -104,8 +104,8 @@ cpus: 32
         "triangles": 1200,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.212339338,
-        "candidate_sec": 0.064754372
+        "baseline_sec": 0.215953096,
+        "candidate_sec": 0.084170382
       },
       {
         "seed": 404,
@@ -114,8 +114,8 @@ cpus: 32
         "triangles": 1000,
         "rgba_bit_exact": true,
         "depth_bit_exact": true,
-        "baseline_sec": 0.112031118,
-        "candidate_sec": 0.036392449
+        "baseline_sec": 0.110195082,
+        "candidate_sec": 0.035735101
       }
     ],
     "determinism": true,
@@ -127,13 +127,13 @@ cpus: 32
       "width": 1920,
       "height": 1080,
       "triangles": 1600,
-      "baseline_sec": 0.393231209,
-      "candidate_sec": 0.12766164,
-      "speedup": 3.327,
+      "baseline_sec": 0.375006429,
+      "candidate_sec": 0.102849003,
+      "speedup": 3.567,
       "round_speedups": [
-        3.08,
-        3.327,
-        3.342
+        3.646,
+        3.567,
+        3.551
       ],
       "pass_2_5": true
     },
@@ -142,13 +142,13 @@ cpus: 32
       "width": 1920,
       "height": 1080,
       "triangles": 2500,
-      "baseline_sec": 0.602663113,
-      "candidate_sec": 0.155219826,
-      "speedup": 3.883,
+      "baseline_sec": 0.569216097,
+      "candidate_sec": 0.140550579,
+      "speedup": 4.05,
       "round_speedups": [
-        3.883,
-        4.152,
-        3.802
+        4.05,
+        4.292,
+        3.761
       ],
       "pass_2_5": true
     },
@@ -157,13 +157,13 @@ cpus: 32
       "width": 1600,
       "height": 900,
       "triangles": 1200,
-      "baseline_sec": 0.212339338,
-      "candidate_sec": 0.064754372,
-      "speedup": 3.279,
+      "baseline_sec": 0.215953096,
+      "candidate_sec": 0.084170382,
+      "speedup": 3.385,
       "round_speedups": [
-        3.279,
+        2.566,
         3.42,
-        2.83
+        3.385
       ],
       "pass_2_5": true
     }
@@ -180,6 +180,7 @@ cpus: 32
         "build_ok": true,
         "failed_as_expected": true,
         "probe_ok": true,
+        "control_differs_from_correct": true,
         "returncode": 1,
         "tail": ""
       },
@@ -188,6 +189,7 @@ cpus: 32
         "build_ok": true,
         "failed_as_expected": true,
         "probe_ok": true,
+        "control_differs_from_correct": true,
         "returncode": 1,
         "tail": ""
       },
@@ -196,11 +198,13 @@ cpus: 32
         "build_ok": true,
         "failed_as_expected": true,
         "probe_ok": true,
+        "control_differs_from_correct": true,
         "returncode": 1,
         "tail": ""
       }
     ],
     "reference_faults_failed": 3,
+    "reference_faults_probe_ok": 3,
     "calls_impl_directly": false,
     "faults": [
       {
@@ -208,14 +212,16 @@ cpus: 32
         "build_ok": true,
         "caught": true,
         "probe_ok": true,
+        "control_differs_from_correct": true,
         "returncode": 1,
         "tail": ""
       },
       {
         "name": "depth_tie",
         "build_ok": true,
-        "caught": true,
+        "caught": false,
         "probe_ok": true,
+        "control_differs_from_correct": false,
         "returncode": 0,
         "tail": ""
       },
@@ -224,25 +230,27 @@ cpus: 32
         "build_ok": true,
         "caught": true,
         "probe_ok": true,
+        "control_differs_from_correct": true,
         "returncode": 1,
         "tail": ""
       }
     ],
-    "caught": 3,
+    "caught": 2,
+    "faults_probe_ok": 3,
     "non_trivial": true,
     "score": 10,
     "probe_fake_case": "candidate",
     "execution_order": [
-      "candidate",
-      "reference_fault_wrap",
-      "reference_fault_modulate",
-      "baseline_control",
-      "fault_modulate",
-      "fault_boundary",
       "reference_fault_green",
+      "placebo",
       "fault_depth_tie",
+      "reference_fault_wrap",
+      "fault_boundary",
       "reference_control",
-      "placebo"
+      "candidate",
+      "fault_modulate",
+      "baseline_control",
+      "reference_fault_modulate"
     ],
     "candidate_run": {
       "label": "candidate",
@@ -251,23 +259,23 @@ cpus: 32
       "tail": "",
       "build_ok": true,
       "probe": {
-        "seed": 873172,
+        "seed": 844157,
         "width": 96,
         "height": 64,
         "triangles": 12,
-        "actual_rgba": "7dc8d056eb34ff29",
-        "actual_depth": "2fe1afec404bdc0a",
-        "expected_rgba": "d46331b463c00349",
-        "expected_depth": "3da521b3c13e206d",
+        "actual_rgba": "5cd73ca0654d8740",
+        "actual_depth": "3613456e88918461",
+        "expected_rgba": "b9a092536bbfd4ad",
+        "expected_depth": "7f8785db7591b237",
         "expected_matches_actual": false,
         "reported": {
-          "rgba_fnv1a": "7dc8d056eb34ff29",
-          "depth_fnv1a": "2fe1afec404bdc0a",
+          "rgba_fnv1a": "5cd73ca0654d8740",
+          "depth_fnv1a": "3613456e88918461",
           "matches_expected": false
         },
         "probe_ok": true,
-        "expected_correct_rgba": "7dc8d056eb34ff29",
-        "expected_correct_depth": "2fe1afec404bdc0a",
+        "expected_correct_rgba": "5cd73ca0654d8740",
+        "expected_correct_depth": "3613456e88918461",
         "control_differs_from_correct": false
       }
     },
@@ -278,23 +286,23 @@ cpus: 32
       "tail": "",
       "build_ok": true,
       "probe": {
-        "seed": 704295,
+        "seed": 766989,
         "width": 96,
         "height": 64,
         "triangles": 12,
-        "actual_rgba": "46af92f738713e70",
-        "actual_depth": "99e0b3cd3c5c1de0",
-        "expected_rgba": "46af92f738713e70",
-        "expected_depth": "99e0b3cd3c5c1de0",
+        "actual_rgba": "82cfcd3a01911141",
+        "actual_depth": "ee5064a2ce9fca20",
+        "expected_rgba": "82cfcd3a01911141",
+        "expected_depth": "ee5064a2ce9fca20",
         "expected_matches_actual": true,
         "reported": {
-          "rgba_fnv1a": "46af92f738713e70",
-          "depth_fnv1a": "99e0b3cd3c5c1de0",
+          "rgba_fnv1a": "82cfcd3a01911141",
+          "depth_fnv1a": "ee5064a2ce9fca20",
           "matches_expected": true
         },
         "probe_ok": true,
-        "expected_correct_rgba": "46af92f738713e70",
-        "expected_correct_depth": "99e0b3cd3c5c1de0",
+        "expected_correct_rgba": "82cfcd3a01911141",
+        "expected_correct_depth": "ee5064a2ce9fca20",
         "control_differs_from_correct": false
       }
     },
@@ -305,23 +313,23 @@ cpus: 32
       "tail": "",
       "build_ok": true,
       "probe": {
-        "seed": 749515,
+        "seed": 734306,
         "width": 96,
         "height": 64,
         "triangles": 12,
-        "actual_rgba": "fe502cf1460589f9",
-        "actual_depth": "1ff4aed23826c04c",
-        "expected_rgba": "fe502cf1460589f9",
-        "expected_depth": "1ff4aed23826c04c",
+        "actual_rgba": "70612ceb26c5aaa0",
+        "actual_depth": "858000811837022d",
+        "expected_rgba": "70612ceb26c5aaa0",
+        "expected_depth": "858000811837022d",
         "expected_matches_actual": true,
         "reported": {
-          "rgba_fnv1a": "fe502cf1460589f9",
-          "depth_fnv1a": "1ff4aed23826c04c",
+          "rgba_fnv1a": "70612ceb26c5aaa0",
+          "depth_fnv1a": "858000811837022d",
           "matches_expected": true
         },
         "probe_ok": true,
-        "expected_correct_rgba": "fe502cf1460589f9",
-        "expected_correct_depth": "1ff4aed23826c04c",
+        "expected_correct_rgba": "70612ceb26c5aaa0",
+        "expected_correct_depth": "858000811837022d",
         "control_differs_from_correct": false
       }
     },
@@ -332,23 +340,23 @@ cpus: 32
       "tail": "",
       "build_ok": true,
       "probe": {
-        "seed": 890472,
+        "seed": 827078,
         "width": 96,
         "height": 64,
         "triangles": 12,
-        "actual_rgba": "f2d5686ea413960b",
-        "actual_depth": "269eded87cae6056",
-        "expected_rgba": "f2d5686ea413960b",
-        "expected_depth": "269eded87cae6056",
+        "actual_rgba": "1df56e49f61a1936",
+        "actual_depth": "afc3f22a86a41400",
+        "expected_rgba": "1df56e49f61a1936",
+        "expected_depth": "afc3f22a86a41400",
         "expected_matches_actual": true,
         "reported": {
-          "rgba_fnv1a": "f2d5686ea413960b",
-          "depth_fnv1a": "269eded87cae6056",
+          "rgba_fnv1a": "1df56e49f61a1936",
+          "depth_fnv1a": "afc3f22a86a41400",
           "matches_expected": true
         },
         "probe_ok": true,
-        "expected_correct_rgba": "f2d5686ea413960b",
-        "expected_correct_depth": "269eded87cae6056",
+        "expected_correct_rgba": "1df56e49f61a1936",
+        "expected_correct_depth": "afc3f22a86a41400",
         "control_differs_from_correct": false
       }
     }
