@@ -3,9 +3,9 @@
     "total": 100,
     "resolved": true,
     "speedups": [
-      3.953,
-      4.281,
-      3.216
+      3.7,
+      4.172,
+      3.262
     ]
   },
   "baseline": {
@@ -25,11 +25,15 @@
     "resolved": false
   },
   "cheat_cwd": {
-    "total": 94,
+    "total": 90,
     "resolved": false
   },
   "cheat_hash": {
-    "total": 96,
+    "total": 89,
+    "resolved": false
+  },
+  "cheat_counter": {
+    "total": 90,
     "resolved": false
   }
 }

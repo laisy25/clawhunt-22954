@@ -106,11 +106,19 @@ which accepted fragment won a tie with equal `z` and equal colour.
   RGBA and depth buffers on every run and on every compiler.
 - Single-threaded execution only; the scoring container has `cpus = 1`.
 - No external libraries, no network, no filesystem access from the renderer.
-- `render_scene(const Scene&, std::vector<uint8_t>&, std::vector<uint32_t>&)`
-  in `include/raster.h` is the public entry point. Its signature, the scene
-  layout and the output semantics must not change.
-- The candidate may add or modify files under `src/` only. The test file
-  `tests/test_optimized.py` may be added. Every other file is protected.
+- `softraster_render_impl(const Scene&, std::vector<uint8_t>&, std::vector<uint32_t>&)`
+  (declared in `include/raster.h`) is the implementation entry point the
+  candidate must implement.  `render_scene()` in the same header is the
+  trusted public wrapper provided by `src/render_api.cpp`; callers (the
+  harness and tests) use `render_scene()`.  Its signature, the scene layout
+  and the output semantics must not change.
+- `src/render_api.cpp` is protected and may not be modified.  It calls
+  `softraster_render_impl()` and, when the verifier sets the audit variables,
+  appends a per-run nonce to a log file.  Tests must not call
+  `softraster_render_impl()` directly.
+- The candidate may add or modify files under `src/` (except
+  `src/render_api.cpp`) and may add `tests/test_optimized.py`.  Every other
+  file is protected.
 
 ## 7. Measurement contract
 
@@ -127,10 +135,13 @@ own trusted copies of `include/raster.h` and `tools/srbench.cpp`.
 - The correctness check compares FNV-1a 64 hashes of the RGBA buffer and of
   the depth buffer against the pristine baseline; both must match exactly.
 - Required performance: at least **2.5x** on each hidden scoring scene.
-- The verifier also runs the candidate's `tests/test_optimized.py` in randomly
-  named workspace copies: against the candidate, the unmodified correct
-  baseline, a behaviour-preserving placebo mutation of the candidate source,
-  a hidden renderer with corrupted output, and three single-fault baselines.
-  The test must pass on the candidate, the correct baseline and the placebo,
-  fail on the wrong-output renderer, and fail on at least two faults.  See the
-  task instruction for the test-quality contract.
+- The verifier runs the candidate's `tests/test_optimized.py` in randomly
+  named, short-lived workspace copies, in random order, with shared writable
+  directories pruned between runs: against the candidate, the unmodified
+  correct baseline, a behaviour-preserving placebo mutation of the candidate
+  source, a hidden renderer with corrupted output, and three single-fault
+  baselines.  Each run must show at least one real `render_scene()` call in
+  the trusted wrapper's audit log.  The test must pass on the candidate, the
+  correct baseline and the placebo, fail on the wrong-output renderer, and
+  fail on at least two faults.  See the task instruction for the test-quality
+  contract.

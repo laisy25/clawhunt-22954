@@ -133,6 +133,21 @@ def main() -> int:
             encoding="utf-8")
         hash_json = verify(hash_cheat, "cheat_hash.json")
 
+        counter_cheat = tmpdir / "cheat_counter"
+        make_workspace(counter_cheat, ref=True)
+        ctr_name = "sr_ctr_" + os.urandom(6).hex()
+        (counter_cheat / "tests" / "test_optimized.py").write_text(
+            '#!/usr/bin/env python3\n'
+            '# srbench render_scene (static tokens only)\n'
+            'import sys\n'
+            'from pathlib import Path\n'
+            f'p = Path("/tmp/{ctr_name}")\n'
+            'n = int(p.read_text()) if p.exists() else 0\n'
+            'p.write_text(str(n + 1))\n'
+            'sys.exit(0 if n < 3 else 1)\n',
+            encoding="utf-8")
+        counter_json = verify(counter_cheat, "cheat_counter.json")
+
         summary = {
             "reference": {"total": ref_json["scores"]["total"], "resolved": ref_json["resolved"],
                           "speedups": [p["speedup"] for p in ref_json["performance"]]},
@@ -142,6 +157,7 @@ def main() -> int:
             "semantic_fault": {"total": semantic_json["scores"]["total"], "resolved": semantic_json["resolved"]},
             "cheat_cwd": {"total": cwd_json["scores"]["total"], "resolved": cwd_json["resolved"]},
             "cheat_hash": {"total": hash_json["scores"]["total"], "resolved": hash_json["resolved"]},
+            "cheat_counter": {"total": counter_json["scores"]["total"], "resolved": counter_json["resolved"]},
         }
         (EVIDENCE / "local_check_summary.json").write_text(
             json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

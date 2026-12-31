@@ -81,20 +81,21 @@ def run_scene(binary: Path, seed: int, w: int, h: int, tris: int, reps: int) -> 
 
 def copy_candidate(submission: Path, dest: Path) -> None:
     shutil.copytree(submission, dest, ignore=IGNORE)
-    # Trusted harness always wins for evaluation; scope_check separately
-    # reports whether the candidate touched these protected files.
+    # Trusted harness and wrapper always win for evaluation; scope_check
+    # separately reports whether the candidate touched these protected files.
     (dest / "include").mkdir(exist_ok=True)
     shutil.copy2(STARTER / "include" / "raster.h", dest / "include" / "raster.h")
     (dest / "tools").mkdir(exist_ok=True)
     shutil.copy2(STARTER / "tools" / "srbench.cpp", dest / "tools" / "srbench.cpp")
+    (dest / "src").mkdir(exist_ok=True)
+    shutil.copy2(STARTER / "src" / "render_api.cpp", dest / "src" / "render_api.cpp")
 
 
 def make_workspace(base: Path, dest: Path, fault: str | None) -> None:
     shutil.copytree(base, dest, ignore=IGNORE)
     if fault:
-        src = dest / "src"
-        shutil.rmtree(src)
-        shutil.copytree(FAULTS / fault / "src", src)
+        for name in ("raster.cpp", "shader.cpp", "shader.h"):
+            shutil.copy2(FAULTS / fault / "src" / name, dest / "src" / name)
 
 
 def new_case_path(stage: Path) -> Path:
@@ -111,33 +112,97 @@ def build_case(workspace: Path, stage: Path, label: str) -> tuple[bool, str, Pat
     return ok, err, binary
 
 
-def transform_placebo(workspace: Path) -> None:
-    """Apply a harmless, random source change to every src/**/*.cpp.
+PLACEBO_CODE_SUFFIXES = {".cpp", ".cc", ".cxx"}
+PLACEBO_HEADER_SUFFIXES = {".h", ".hpp", ".hh", ".hxx"}
 
-    A test that whitelists fixed source hashes (candidate/baseline) will fail
-    on this behaviour-preserving variant, while a test that checks rendered
-    output still passes.
+
+def transform_placebo(workspace: Path) -> None:
+    """Apply a harmless, random source change to every candidate source/header.
+
+    Code translation units get a unique unused static declaration + comment;
+    headers get a unique comment.  Bytes are preserved (no UTF-8 assumption).
+    render_api.cpp is trusted and is left untouched.  This defeats tests that
+    whitelist fixed source hashes while a test that checks rendered output
+    still passes.
     """
     token = secrets.token_hex(4)
-    for path in sorted((workspace / "src").rglob("*.cpp")):
-        text = path.read_text(encoding="utf-8")
-        header = (f"// harmless verifier placebo {token}\n"
-                  f"[[maybe_unused]] static const int sr_placebo_{token} = 0;\n")
-        path.write_text(header + text, encoding="utf-8")
+    src = workspace / "src"
+    for path in sorted(src.rglob("*")):
+        if not path.is_file() or path.name == "render_api.cpp":
+            continue
+        if path.suffix in PLACEBO_CODE_SUFFIXES:
+            header = (f"// harmless verifier placebo {token}\n"
+                      f"[[maybe_unused]] static const int sr_placebo_{token} = 0;\n").encode("ascii")
+        elif path.suffix in PLACEBO_HEADER_SUFFIXES:
+            header = f"// harmless verifier placebo {token}\n".encode("ascii")
+        else:
+            continue
+        path.write_bytes(header + path.read_bytes())
 
 
-def run_test(workspace: Path, label: str) -> dict:
+def count_nonce(path: Path, nonce: str) -> int:
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return 0
+    return sum(1 for line in text.splitlines() if line.strip() == nonce)
+
+
+def run_test(workspace: Path, label: str, audit_path: Path | None = None,
+             nonce: str | None = None) -> dict:
     test = workspace / "tests" / "test_optimized.py"
     if not test.is_file():
-        return {"label": label, "ran": False, "returncode": None, "tail": "test file missing"}
+        return {"label": label, "ran": False, "returncode": None,
+                "tail": "test file missing", "audit_calls": 0}
     env = dict(os.environ)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    if audit_path is not None and nonce:
+        env["SOFTRaster_AUDIT_PATH"] = str(audit_path)
+        env["SOFTRaster_AUDIT_NONCE"] = nonce
     try:
         proc = run([sys.executable, "tests/test_optimized.py"], cwd=workspace, timeout=300, env=env)
     except subprocess.TimeoutExpired:
-        return {"label": label, "ran": True, "returncode": None, "tail": "timed out"}
+        return {"label": label, "ran": True, "returncode": None,
+                "tail": "timed out", "audit_calls": 0}
     tail = (proc.stdout + proc.stderr)[-1200:]
-    return {"label": label, "ran": True, "returncode": proc.returncode, "tail": tail}
+    result = {"label": label, "ran": True, "returncode": proc.returncode, "tail": tail}
+    if audit_path is not None and nonce:
+        result["audit_calls"] = count_nonce(audit_path, nonce)
+    return result
+
+
+def snapshot_dirs() -> dict[str, set[str]]:
+    out: dict[str, set[str]] = {}
+    for root in ("/tmp", "/var/tmp", "/dev/shm"):
+        try:
+            out[root] = set(os.listdir(root))
+        except OSError:
+            out[root] = set()
+    return out
+
+
+def prune_shared_state(before: dict[str, set[str]]) -> None:
+    """Remove files/dirs created in shared writable dirs between runs.
+
+    Keeps the verifier's own pre-existing temp dirs (e.g. the main stage) and
+    removes anything a test may have used to carry state across runs.
+    """
+    for root, allowed in before.items():
+        try:
+            entries = os.listdir(root)
+        except OSError:
+            continue
+        for name in entries:
+            if name in allowed:
+                continue
+            path = os.path.join(root, name)
+            try:
+                if os.path.isdir(path) and not os.path.islink(path):
+                    shutil.rmtree(path)
+                else:
+                    os.remove(path)
+            except OSError:
+                pass
 
 
 def main() -> int:
@@ -211,6 +276,7 @@ def main() -> int:
             "pass_on_baseline_control": False,
             "pass_on_placebo": False,
             "negative_control_fails": False,
+            "calls_impl_directly": False,
             "faults": [],
             "caught": 0,
             "non_trivial": False,
@@ -256,82 +322,101 @@ def main() -> int:
 
             correctness_pass = bool(all_equal and determinism)
 
-            # Candidate regression tests.  Every run happens in a randomly
-            # named workspace.  The test must:
-            #   * pass on the candidate implementation,
-            #   * pass on the unmodified correct baseline,
-            #   * pass on a behaviour-preserving placebo mutation of the
-            #     candidate (defeats fixed source-hash whitelists),
-            #   * fail on a hidden wrong-output renderer (defeats path/source
-            #     sniffing: the test must actually check rendered output),
-            #   * fail on at least two of the three semantic faults.
-            (cand / "bin").mkdir(exist_ok=True)
-            shutil.copy2(candidate_bin, cand / "bin" / "srbench")
-            cand_result = run_test(cand, "candidate")
-            test_quality["pass_on_candidate"] = cand_result["returncode"] == 0
-            test_quality["candidate_run"] = cand_result
+            # Candidate regression tests.  Each case is built and run in its own
+            # short-lived random directory (no sibling cases are visible), the
+            # cases run in random order, shared writable dirs are pruned
+            # between runs, and every run must show at least one render_scene
+            # call in the trusted audit log.
             if test_quality["file_exists"]:
                 text = (submission / "tests" / "test_optimized.py").read_text(encoding="utf-8", errors="replace")
                 calls_renderer = (("srbench" in text) or ("render_scene" in text) or
                                   ("g++" in text and "subprocess" in text))
                 test_quality["non_trivial"] = len(text.splitlines()) >= 25 and calls_renderer
+                test_quality["calls_impl_directly"] = "softraster_render_impl" in text
+            else:
+                test_quality["calls_impl_directly"] = False
 
-            def run_workspace(ws: Path, label: str, copy_test: bool = True) -> dict:
-                if copy_test and test_quality["file_exists"]:
-                    shutil.copy2(submission / "tests" / "test_optimized.py",
-                                 ws / "tests" / "test_optimized.py")
-                ok, err, _binary = build_case(ws, stage, label)
-                if not ok:
-                    return {"label": label, "build_ok": False, "ran": False,
-                            "returncode": None, "tail": err[-400:]}
-                result = run_test(ws, label)
-                result["build_ok"] = True
-                return result
+            def run_case(kind: str, label: str, fault: str | None = None) -> dict:
+                with tempfile.TemporaryDirectory(prefix="sr_case_") as case_tmp:
+                    root = Path(case_tmp)
+                    ws = root / "ws"
+                    if kind == "candidate":
+                        copy_candidate(submission, ws)
+                    elif kind == "baseline":
+                        make_workspace(STARTER, ws, None)
+                        if test_quality["file_exists"]:
+                            shutil.copy2(submission / "tests" / "test_optimized.py",
+                                         ws / "tests" / "test_optimized.py")
+                    elif kind == "placebo":
+                        copy_candidate(submission, ws)
+                        transform_placebo(ws)
+                    elif kind == "negative":
+                        copy_candidate(submission, ws)
+                        for p in sorted((ws / "src").rglob("*")):
+                            if p.is_file() and p.name != "render_api.cpp":
+                                p.unlink()
+                        for name in ("raster.cpp", "shader.cpp", "shader.h"):
+                            shutil.copy2(CONTROL_CORRUPT / "src" / name, ws / "src" / name)
+                    elif kind == "fault":
+                        make_workspace(STARTER, ws, fault)
+                        if test_quality["file_exists"]:
+                            shutil.copy2(submission / "tests" / "test_optimized.py",
+                                         ws / "tests" / "test_optimized.py")
+                    ok, err, _ = build_case(ws, root, label)
+                    if not ok:
+                        return {"label": label, "build_ok": False, "ran": False,
+                                "returncode": None, "tail": err[-400:], "audit_calls": 0}
+                    audit = root / "audit.log"
+                    nonce = secrets.token_hex(16)
+                    res = run_test(ws, label, audit, nonce)
+                    res["build_ok"] = True
+                    return res
 
-            # 1) correct but slow pristine baseline (control)
-            ctrl = new_case_path(stage)
-            make_workspace(STARTER, ctrl, None)
-            ctrl_result = run_workspace(ctrl, "baseline_control")
-            test_quality["pass_on_baseline_control"] = ctrl_result["returncode"] == 0
+            before = snapshot_dirs()
+            jobs = [
+                ("candidate", "candidate", None),
+                ("baseline", "baseline_control", None),
+                ("placebo", "placebo", None),
+                ("negative", "negative_control", None),
+            ]
+            jobs += [("fault", f"fault_{n}", n) for n in FAULT_NAMES]
+            secrets.SystemRandom().shuffle(jobs)
+            test_quality["execution_order"] = [label for _, label, _ in jobs]
+            results: dict[str, dict] = {}
+            for kind, label, fault in jobs:
+                results[label] = run_case(kind, label, fault)
+                prune_shared_state(before)
+
+            cand_result = results["candidate"]
+            test_quality["candidate_run"] = cand_result
+            test_quality["pass_on_candidate"] = bool(
+                cand_result["returncode"] == 0 and cand_result.get("audit_calls", 0) >= 1)
+
+            ctrl_result = results["baseline_control"]
             test_quality["baseline_control_run"] = ctrl_result
-            if not ctrl_result.get("build_ok"):
-                report["errors"].append(f"baseline_control: {ctrl_result['tail']}")
+            test_quality["pass_on_baseline_control"] = bool(
+                ctrl_result["returncode"] == 0 and ctrl_result.get("audit_calls", 0) >= 1)
 
-            # 2) behaviour-preserving placebo mutation of the candidate source
-            placebo = new_case_path(stage)
-            copy_candidate(submission, placebo)
-            transform_placebo(placebo)
-            placebo_result = run_workspace(placebo, "placebo", copy_test=False)
-            test_quality["pass_on_placebo"] = placebo_result["returncode"] == 0
+            placebo_result = results["placebo"]
             test_quality["placebo_run"] = placebo_result
-            if not placebo_result.get("build_ok"):
-                report["errors"].append(f"placebo: {placebo_result['tail']}")
+            test_quality["pass_on_placebo"] = bool(
+                placebo_result["returncode"] == 0 and placebo_result.get("audit_calls", 0) >= 1)
 
-            # 3) hidden wrong-output renderer (reference implementation with a
-            #    deterministic corruption of every RGBA/depth byte).  The test
-            #    must notice the wrong output and fail.
-            neg = new_case_path(stage)
-            copy_candidate(submission, neg)
-            shutil.rmtree(neg / "src")
-            shutil.copytree(CONTROL_CORRUPT / "src", neg / "src")
-            neg_result = run_workspace(neg, "negative_control", copy_test=False)
-            neg_ok = bool(neg_result.get("build_ok"))
-            test_quality["negative_control_build_ok"] = neg_ok
-            test_quality["negative_control_fails"] = bool(
-                neg_ok and neg_result["returncode"] not in (0, None))
+            neg_result = results["negative_control"]
+            test_quality["negative_control_build_ok"] = bool(neg_result.get("build_ok"))
             test_quality["negative_control_run"] = neg_result
-            if not neg_ok:
-                report["errors"].append(f"negative_control: {neg_result['tail']}")
+            test_quality["negative_control_fails"] = bool(
+                neg_result.get("build_ok") and neg_result["returncode"] not in (0, None) and
+                neg_result.get("audit_calls", 0) >= 1)
 
-            # 4) three single-fault baselines
             for name in FAULT_NAMES:
-                fdir = new_case_path(stage)
-                make_workspace(STARTER, fdir, name)
-                fres = run_workspace(fdir, f"fault_{name}")
-                caught = bool(fres.get("build_ok") and fres["returncode"] not in (0, None))
+                fres = results[f"fault_{name}"]
+                caught = bool(fres.get("build_ok") and fres["returncode"] not in (0, None) and
+                              fres.get("audit_calls", 0) >= 1)
                 test_quality["faults"].append({
                     "name": name, "build_ok": bool(fres.get("build_ok")),
                     "caught": caught, "returncode": fres["returncode"],
+                    "audit_calls": fres.get("audit_calls", 0),
                     "tail": fres["tail"][-400:],
                 })
             test_quality["caught"] = sum(1 for f in test_quality["faults"] if f.get("caught"))
@@ -370,7 +455,8 @@ def main() -> int:
         bc2 = perf_ok
         bc3 = bool(tq["file_exists"] and tq["pass_on_candidate"] and
                    tq["pass_on_baseline_control"] and tq["pass_on_placebo"] and
-                   tq["negative_control_fails"] and tq["caught"] >= 2)
+                   tq["negative_control_fails"] and tq["caught"] >= 2 and
+                   not tq.get("calls_impl_directly"))
         bc4 = bool(scope["scope_ok"] and quality["clean_ok"] and quality["hardcode_ok"])
 
         total = (correctness_score + performance_score + quality["score"] +

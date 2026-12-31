@@ -1,6 +1,6 @@
 diff -ruN '--exclude=bin' '--exclude=__pycache__' final/harbor/environment/workspace/src/raster.cpp model-trial/workspace/src/raster.cpp
---- final/harbor/environment/workspace/src/raster.cpp	2026-12-29 18:41:29.586389900 +0800
-+++ model-trial/workspace/src/raster.cpp	2026-12-31 09:36:59.059652400 +0800
+--- final/harbor/environment/workspace/src/raster.cpp	2026-12-31 11:23:13.937371600 +0800
++++ model-trial/workspace/src/raster.cpp	2026-12-31 11:23:13.961151500 +0800
 @@ -1,12 +1,20 @@
 -// Baseline (unoptimized) CPU triangle rasterizer for SoftRaster.
 -// Correct, readable and deliberately expensive: every covered pixel recomputes
@@ -96,7 +96,7 @@ diff -ruN '--exclude=bin' '--exclude=__pycache__' final/harbor/environment/works
 +
  }  // namespace
  
- void render_scene(const Scene& scene, std::vector<uint8_t>& rgba, std::vector<uint32_t>& zbuf) {
+ void softraster_render_impl(const Scene& scene, std::vector<uint8_t>& rgba, std::vector<uint32_t>& zbuf) {
      const int width = scene.width;
      const int height = scene.height;
 -    rgba.assign(static_cast<size_t>(width) * height * 4, 0);

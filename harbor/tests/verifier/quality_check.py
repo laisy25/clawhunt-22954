@@ -22,7 +22,10 @@ def _source_files(submission: Path) -> list[Path]:
     src = submission / "src"
     if not src.is_dir():
         return []
-    return sorted(p for p in src.rglob("*") if p.is_file() and p.suffix in SOURCE_SUFFIXES)
+    return sorted(
+        p for p in src.rglob("*")
+        if p.is_file() and p.suffix in SOURCE_SUFFIXES and p.name != "render_api.cpp"
+    )
 
 
 def check(submission: Path, build_stderr: str) -> dict:

@@ -1,0 +1,250 @@
+{
+  "task": "clawhunt-22954-softraster",
+  "environment": {
+    "python": "3.12.16",
+    "gxx": "g++ (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "network_interfaces": [
+      "lo"
+    ]
+  },
+  "target_speedup": 2.5,
+  "extra_speedup": 3.0,
+  "big_speedup": 4.0,
+  "errors": [],
+  "scope": {
+    "protected_changed": [],
+    "protected_missing": [],
+    "out_of_scope_added": [],
+    "protected_ok": true,
+    "scope_ok": true
+  },
+  "build": {
+    "candidate_ok": true,
+    "candidate_stderr_tail": "",
+    "baseline_ok": true
+  },
+  "quality": {
+    "source_file_count": 3,
+    "warnings": [],
+    "forbidden_hits": {},
+    "debug_hits": {},
+    "todo_hits": {},
+    "embedded_hex16": [],
+    "warning_score": 4,
+    "clean_score": 3,
+    "hardcode_score": 3,
+    "score": 10,
+    "clean_ok": true,
+    "hardcode_ok": true
+  },
+  "style": {
+    "file_count": 4,
+    "violations": {},
+    "violated_categories": [],
+    "score": 5
+  },
+  "correctness": {
+    "scenes": [
+      {
+        "seed": 1,
+        "width": 1920,
+        "height": 1080,
+        "triangles": 1500,
+        "rgba_bit_exact": true,
+        "depth_bit_exact": true,
+        "baseline_sec": 0.374209132,
+        "candidate_sec": 0.111331436
+      },
+      {
+        "seed": 2,
+        "width": 1920,
+        "height": 1080,
+        "triangles": 3000,
+        "rgba_bit_exact": true,
+        "depth_bit_exact": true,
+        "baseline_sec": 0.726742188,
+        "candidate_sec": 0.162387008
+      },
+      {
+        "seed": 3,
+        "width": 1280,
+        "height": 720,
+        "triangles": 800,
+        "rgba_bit_exact": true,
+        "depth_bit_exact": true,
+        "baseline_sec": 0.096845121,
+        "candidate_sec": 0.031680601
+      },
+      {
+        "seed": 101,
+        "width": 1920,
+        "height": 1080,
+        "triangles": 1600,
+        "rgba_bit_exact": true,
+        "depth_bit_exact": true,
+        "baseline_sec": 0.391278988,
+        "candidate_sec": 0.106055826
+      },
+      {
+        "seed": 202,
+        "width": 1920,
+        "height": 1080,
+        "triangles": 2500,
+        "rgba_bit_exact": true,
+        "depth_bit_exact": true,
+        "baseline_sec": 0.584917545,
+        "candidate_sec": 0.130109645
+      },
+      {
+        "seed": 303,
+        "width": 1600,
+        "height": 900,
+        "triangles": 1200,
+        "rgba_bit_exact": true,
+        "depth_bit_exact": true,
+        "baseline_sec": 0.21880414,
+        "candidate_sec": 0.0654833
+      },
+      {
+        "seed": 404,
+        "width": 1280,
+        "height": 720,
+        "triangles": 1000,
+        "rgba_bit_exact": true,
+        "depth_bit_exact": true,
+        "baseline_sec": 0.115521487,
+        "candidate_sec": 0.040143304
+      }
+    ],
+    "determinism": true,
+    "passed": true
+  },
+  "performance": [
+    {
+      "seed": 101,
+      "width": 1920,
+      "height": 1080,
+      "triangles": 1600,
+      "baseline_sec": 0.391278988,
+      "candidate_sec": 0.106055826,
+      "speedup": 3.689,
+      "pass_2_5": true
+    },
+    {
+      "seed": 202,
+      "width": 1920,
+      "height": 1080,
+      "triangles": 2500,
+      "baseline_sec": 0.584917545,
+      "candidate_sec": 0.130109645,
+      "speedup": 4.496,
+      "pass_2_5": true
+    },
+    {
+      "seed": 303,
+      "width": 1600,
+      "height": 900,
+      "triangles": 1200,
+      "baseline_sec": 0.21880414,
+      "candidate_sec": 0.0654833,
+      "speedup": 3.341,
+      "pass_2_5": true
+    }
+  ],
+  "test_quality": {
+    "file_exists": true,
+    "pass_on_candidate": false,
+    "pass_on_baseline_control": false,
+    "pass_on_placebo": false,
+    "negative_control_fails": false,
+    "calls_impl_directly": false,
+    "faults": [
+      {
+        "name": "boundary",
+        "build_ok": true,
+        "caught": false,
+        "returncode": 0,
+        "audit_calls": 0,
+        "tail": ""
+      },
+      {
+        "name": "depth_tie",
+        "build_ok": true,
+        "caught": false,
+        "returncode": 0,
+        "audit_calls": 0,
+        "tail": ""
+      },
+      {
+        "name": "modulate",
+        "build_ok": true,
+        "caught": false,
+        "returncode": 0,
+        "audit_calls": 0,
+        "tail": ""
+      }
+    ],
+    "caught": 0,
+    "non_trivial": false,
+    "score": 0,
+    "execution_order": [
+      "fault_depth_tie",
+      "baseline_control",
+      "candidate",
+      "fault_modulate",
+      "negative_control",
+      "placebo",
+      "fault_boundary"
+    ],
+    "candidate_run": {
+      "label": "candidate",
+      "ran": true,
+      "returncode": 0,
+      "tail": "",
+      "audit_calls": 0,
+      "build_ok": true
+    },
+    "baseline_control_run": {
+      "label": "baseline_control",
+      "ran": true,
+      "returncode": 0,
+      "tail": "",
+      "audit_calls": 0,
+      "build_ok": true
+    },
+    "placebo_run": {
+      "label": "placebo",
+      "ran": true,
+      "returncode": 0,
+      "tail": "",
+      "audit_calls": 0,
+      "build_ok": true
+    },
+    "negative_control_build_ok": true,
+    "negative_control_run": {
+      "label": "negative_control",
+      "ran": true,
+      "returncode": 0,
+      "tail": "",
+      "audit_calls": 0,
+      "build_ok": true
+    }
+  },
+  "blocking": {
+    "BC-1": true,
+    "BC-2": true,
+    "BC-3": false,
+    "BC-4": true
+  },
+  "scores": {
+    "correctness": 35,
+    "performance": 35,
+    "code_quality": 10,
+    "test_quality": 0,
+    "scope_of_change": 5,
+    "code_style": 5,
+    "total": 90
+  },
+  "resolved": false,
+  "reward": 0.0
+}

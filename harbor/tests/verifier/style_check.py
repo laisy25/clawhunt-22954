@@ -11,7 +11,10 @@ def _candidate_files(submission: Path) -> list[Path]:
     files: list[Path] = []
     src = submission / "src"
     if src.is_dir():
-        files.extend(p for p in sorted(src.rglob("*")) if p.is_file() and p.suffix in SOURCE_SUFFIXES)
+        files.extend(
+            p for p in sorted(src.rglob("*"))
+            if p.is_file() and p.suffix in SOURCE_SUFFIXES and p.name != "render_api.cpp"
+        )
     test = submission / "tests" / "test_optimized.py"
     if test.is_file():
         files.append(test)

@@ -163,8 +163,8 @@ static void reference_render_scene(const Scene& scene, std::vector<uint8_t>& rgb
 
 // Verifier-only negative control: correct reference output with a
 // deterministic corruption of every RGBA and depth byte.
-void render_scene(const Scene& scene, std::vector<uint8_t>& rgba,
-                  std::vector<uint32_t>& zbuf) {
+void softraster_render_impl(const Scene& scene, std::vector<uint8_t>& rgba,
+                            std::vector<uint32_t>& zbuf) {
     reference_render_scene(scene, rgba, zbuf);
     for (size_t i = 0; i < rgba.size(); ++i) {
         rgba[i] = static_cast<uint8_t>(rgba[i] ^ 0xA5u);

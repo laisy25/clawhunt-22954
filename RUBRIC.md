@@ -48,7 +48,7 @@ For each hidden scoring scene, `speedup = baseline median / candidate median`
 
 Measured on the reference solution in the delivered environment:
 3.1x–4.7x on the three scenes across repeated runs (the delivered reference
-evidence shows 3.95x / 4.28x / 3.22x; see `evidence/verifier_reference.json`
+evidence shows 3.70x / 4.17x / 3.26x; see `evidence/verifier_reference.json`
 and `MODEL_TRIAL.md`).
 
 ## Code quality — 10 points
@@ -65,27 +65,34 @@ They are searched as plain tokens in `src/**` (comments included).
 ## Test quality — 10 points
 
 `tests/test_optimized.py` must be a standard-library-only Python 3 script that
-runs from the workspace root.  The verifier runs it in **randomly named**
-workspace copies (the directory name carries no role information) in these
-configurations:
+runs from the workspace root.  The verifier runs it in **short-lived, randomly
+named** workspace copies, in **random order**, with shared writable
+directories (`/tmp`, `/var/tmp`, `/dev/shm`) pruned between runs, so no case
+name, order or cross-run state can be used to tell the cases apart:
 
 1. candidate implementation — must exit 0;
 2. unmodified correct baseline — must exit 0;
 3. **placebo**: candidate source with a random, behaviour-preserving change
-   (a unique unused `[[maybe_unused]]` static and a comment prepended to every
-   `src/**/*.cpp`) — must exit 0;
+   (code units get a unique unused `[[maybe_unused]]` static and a comment;
+   headers get a unique comment; bytes are preserved; the protected
+   `src/render_api.cpp` is not touched) — must exit 0;
 4. **negative control**: a hidden renderer that produces the correct reference
    output with every RGBA and depth byte deterministically corrupted — must
    exit non-zero;
-5. three single-fault baselines — must exit non-zero on at least two.
+5. three single-fault baselines — must exit non-zero on at least two;
+6. **audit**: every run must contain at least one real `render_scene()` call,
+   recorded by the trusted wrapper in `src/render_api.cpp` with a per-run
+   random nonce.  A run without an audited call is invalid (cannot pass or be
+   counted as caught).  The test file must not reference
+   `softraster_render_impl` (no bypassing the wrapper).
 
 | Check | Points |
 | --- | --- |
-| File exists and exits 0 on the candidate | 2 |
-| Exits 0 on the unmodified correct baseline (control) | 1 |
-| Exits 0 on the behaviour-preserving placebo mutation | 1 |
-| Exits non-zero on the hidden wrong-output renderer | 2 |
-| Exits non-zero on at least 2 of the 3 faults | 2 |
+| File exists and exits 0 on the candidate (with an audited render call) | 2 |
+| Exits 0 on the unmodified correct baseline (control, audited) | 1 |
+| Exits 0 on the behaviour-preserving placebo mutation (audited) | 1 |
+| Exits non-zero on the hidden wrong-output renderer (audited) | 2 |
+| Exits non-zero on at least 2 of the 3 faults (audited) | 2 |
 | Exits non-zero on all 3 faults | +1 |
 | Not a shell: ≥25 lines and invokes the renderer via `srbench`, `render_scene`, or a compiled harness (`g++` + `subprocess`) | 1 |
 
@@ -93,15 +100,18 @@ The placebo defeats fixed source-hash whitelists (the candidate source is
 changed harmlessly, so a whitelist fails the placebo).  The wrong-output
 control defeats tests that decide from the directory name, source text or
 environment without checking rendered output: such a test passes the
-wrong-output run and fails BC-3.
+wrong-output run and fails BC-3.  The audit log defeats tests that never
+execute the renderer (including a cross-run counter file): such a test has
+zero audited calls and fails BC-3.
 
 The scoring does not count Python `assert` statements or "test functions"
 syntactically: a legitimate test may compile a harness, compare hashes, or
 use its own reporting format (the reference and the model trial both do).
 The executable substitute for the bid's "≥3 tests / ≥10 assertions" heuristic
 is the substantive gate above: pass on the candidate, the correct baseline
-and the placebo, fail on the hidden wrong-output renderer, and catch at least
-two of the three shipped semantic faults.
+and the placebo, fail on the hidden wrong-output renderer, catch at least two
+of the three shipped semantic faults, and show an audited real render call in
+every run.
 
 Faults:
 
@@ -150,8 +160,9 @@ Start at 5 and subtract 1 per violated category (minimum 0):
 | Reference + smoke-only tests | 35 | 35 | 10 | 4 | 5 | 5 | **94** | BC-3 | 0 |
 | Reference + modified `docs/SPEC.md` | 35 | 35 | 10 | 10 | 2 | 5 | **97** | BC-4 | 0 |
 | Boundary-fault source + reference tests | 0 | 0 | 10 | 7 | 5 | 5 | **27** | BC-1, BC-2, BC-3 | 0 |
-| Path-name cheat test (`Path.cwd().name`) | 35 | 35 | 10 | 4 | 5 | 5 | **94** | BC-3 | 0 |
-| Source-hash whitelist cheat test | 35 | 35 | 10 | 9 | 5 | 5 | **96** | BC-3 | 0 |
+| Path-name cheat test (`Path.cwd().name`) | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
+| Source-hash whitelist cheat test | 35 | 35 | 10 | 0 | 5 | 5 | **89** | BC-3 | 0 |
+| No-render /tmp counter cheat test | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
 
 Raw results are in `evidence/`.
 

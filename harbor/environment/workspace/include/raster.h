@@ -26,7 +26,13 @@ struct Scene {
     std::vector<uint8_t> tex;  // 256*256*3 RGB
 };
 
-// Fill `rgba` (width*height*4, alpha 255) and `zbuf` (width*height).
+// Public entry point.  Implemented by the protected wrapper in
+// src/render_api.cpp; callers (the harness and tests) use render_scene().
 void render_scene(const Scene& scene, std::vector<uint8_t>& rgba, std::vector<uint32_t>& zbuf);
+
+// Implementation entry point.  The candidate implements this in src/**.  Tests
+// must not call it directly: they must go through render_scene() so that the
+// trusted wrapper can record the call.
+void softraster_render_impl(const Scene& scene, std::vector<uint8_t>& rgba, std::vector<uint32_t>& zbuf);
 
 #endif  // SOFTRASER_PROBE_RASTER_H

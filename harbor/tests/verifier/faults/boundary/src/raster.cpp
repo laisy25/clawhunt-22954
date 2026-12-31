@@ -22,7 +22,7 @@ inline int64_t floor_div16(int64_t v) {
 
 }  // namespace
 
-void render_scene(const Scene& scene, std::vector<uint8_t>& rgba, std::vector<uint32_t>& zbuf) {
+void softraster_render_impl(const Scene& scene, std::vector<uint8_t>& rgba, std::vector<uint32_t>& zbuf) {
     const int width = scene.width;
     const int height = scene.height;
     rgba.assign(static_cast<size_t>(width) * height * 4, 0);

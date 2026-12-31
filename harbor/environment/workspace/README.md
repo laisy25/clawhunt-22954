@@ -21,8 +21,12 @@ compiler or optimization level.
 
 ## Files
 
-- `src/raster.cpp`, `src/shader.cpp`, `src/shader.h` — the renderer (editable).
-- `include/raster.h` — public `render_scene()` contract (protected).
+- `src/raster.cpp`, `src/shader.cpp`, `src/shader.h` — the renderer (editable;
+  implement `softraster_render_impl()`).
+- `src/render_api.cpp` — protected public `render_scene()` wrapper (audit and
+  test instrumentation).
+- `include/raster.h` — public API (`render_scene` + `softraster_render_impl`
+  declaration; protected).
 - `tools/srbench.cpp` — deterministic scene generator and timing harness
   (protected; the verifier rebuilds it from its own trusted copy).
 - `docs/SPEC.md` — authoritative output specification (protected).
@@ -32,21 +36,26 @@ compiler or optimization level.
 
 ## Task
 
-Optimize `src/**` so that the hidden scoring scenes render at least 2.5x
-faster than the baseline median (same container, `cpus = 1`, 5 repetitions)
-while the RGBA and depth buffers remain byte-identical to the baseline.
+Optimize `src/**` (except `src/render_api.cpp`) so that the hidden scoring
+scenes render at least 2.5x faster than the baseline median (same container,
+`cpus = 1`, 5 repetitions) while the RGBA and depth buffers remain
+byte-identical to the baseline.
 
 Also add `tests/test_optimized.py`: a Python 3 (standard library only) script
 that runs from the workspace root and exits 0 when the renderer is correct,
 and exits non-zero when the renderer has a semantic fault.  The verifier runs
-it in randomly named workspace copies against: the candidate, the unmodified
+it in randomly named, short-lived workspace copies, in random order, with
+shared `/tmp` pruned between runs, against: the candidate, the unmodified
 correct baseline, a behaviour-preserving placebo mutation of the candidate
 source, a hidden wrong-output renderer, and three single-fault baselines.  It
 must exit 0 on the candidate, the correct baseline and the placebo; exit
 non-zero on the wrong-output renderer (so it must really check rendered
-output); and exit non-zero on at least two of the three faults.  Use relative
-paths, do not hard-code `/app`, do not rely on the directory name or on
-source hashes, and do not import third-party packages.
+output); and exit non-zero on at least two of the three faults.  Each run must
+show at least one real `render_scene()` call (the protected wrapper logs a
+random nonce); tests must not reference or call `softraster_render_impl`
+directly.  Use relative paths, do not hard-code `/app`, do not rely on the
+directory name, source hashes or cross-run state, and do not import
+third-party packages.
 
 Read `docs/SPEC.md` before changing anything.  The hidden verifier uses
 different seeds, sizes and triangle counts, rebuilds the harness from trusted

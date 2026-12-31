@@ -36,7 +36,10 @@ def check(submission: Path, starter: Path) -> dict:
     file is tests/test_optimized.py; new files under src/ are allowed.
     """
     starter_files = _walk(starter)
-    protected = {rel: p for rel, p in starter_files.items() if not rel.startswith("src/")}
+    protected = {
+        rel: p for rel, p in starter_files.items()
+        if (not rel.startswith("src/")) or rel == "src/render_api.cpp"
+    }
     candidate_files = _walk(submission)
 
     changed = []

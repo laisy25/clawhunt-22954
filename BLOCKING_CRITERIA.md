@@ -40,19 +40,26 @@ Failure mode covered: "correct but not optimized", trivial micro-optimizations
 1. exist and exit 0 when run against the candidate renderer;
 2. exit 0 when run against the **unmodified correct baseline** (control);
 3. exit 0 when run against a **placebo**: the candidate source with a random
-   behaviour-preserving change (unique unused static + comment prepended to
-   every `src/**/*.cpp`);
+   behaviour-preserving change (unique unused static/comment prepended to
+   every candidate source/header);
 4. exit **non-zero** when run against a hidden **wrong-output** renderer
    (the hidden reference implementation with every RGBA and depth byte
    deterministically corrupted);
-5. exit non-zero against at least 2 of the 3 injected single-fault baselines.
+5. exit non-zero against at least 2 of the 3 injected single-fault baselines;
+6. trigger at least one real `render_scene()` call in **every** run (the
+   trusted wrapper in `src/render_api.cpp` writes a per-run random nonce to
+   the verifier's audit log); and
+7. never reference or call `softraster_render_impl` directly.
 
-Every run happens in a randomly named workspace copy whose name carries no
-role.  The placebo defeats fixed source-hash whitelists.  The wrong-output
-control defeats tests that decide from the directory name, source text or
-environment without rendering and checking output: such a test passes the
-wrong-output run and fails BC-3.  The baseline control requires the test to be
-a correctness test, not a "is this my optimized code" check.
+Each case is built and run in its own short-lived, randomly named directory;
+the cases execute in random order; shared writable directories (`/tmp`,
+`/var/tmp`, `/dev/shm`) are pruned between runs; and no sibling case is
+visible during a run.  The placebo defeats fixed source-hash whitelists.  The
+wrong-output control defeats tests that decide from the directory name, source
+text or environment without checking rendered output.  The audit log defeats
+tests that never execute the renderer (including cross-run counter tricks).
+The baseline control requires the test to be a correctness test, not a "is
+this my optimized code" check.
 
 Faults (implemented under `harbor/tests/verifier/faults/`):
 

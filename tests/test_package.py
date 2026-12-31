@@ -102,6 +102,8 @@ class PackageTests(unittest.TestCase):
         self.assertIn("未修改的正确基线", instruction)
         self.assertIn("包括注释", instruction)
         self.assertIn("至少一个 ≥4.0", instruction)
+        self.assertIn("softraster_render_impl", instruction)
+        self.assertIn("审计", instruction)
 
     def test_verifier_evidence(self) -> None:
         ref = load("evidence/verifier_reference.json")
@@ -111,6 +113,7 @@ class PackageTests(unittest.TestCase):
         self.assertTrue(ref["test_quality"]["pass_on_baseline_control"])
         self.assertTrue(ref["test_quality"]["pass_on_placebo"])
         self.assertTrue(ref["test_quality"]["negative_control_fails"])
+        self.assertFalse(ref["test_quality"]["calls_impl_directly"])
         self.assertTrue(all(p["speedup"] >= 2.5 for p in ref["performance"]))
         base = load("evidence/verifier_baseline.json")
         self.assertEqual(base["scores"]["total"], 55)
@@ -125,6 +128,9 @@ class PackageTests(unittest.TestCase):
         hsh = load("evidence/cheat_hash.json")
         self.assertFalse(hsh["resolved"])
         self.assertFalse(hsh["blocking"]["BC-3"])
+        ctr = load("evidence/cheat_counter.json")
+        self.assertFalse(ctr["resolved"])
+        self.assertFalse(ctr["blocking"]["BC-3"])
         scope = load("evidence/verifier_scope_violation.json")
         self.assertFalse(scope["blocking"]["BC-4"])
         self.assertFalse(scope["resolved"])
