@@ -4,8 +4,9 @@ Model: `deepseek-v4.1-flash-agent` (runtime identifier reported by the
 authoring environment; the model is the same family used to author the task,
 which is disclosed in `MODEL_TRIAL.md`).
 
-The trial agent received a clean copy of the starter workspace at
-`model-trial/workspace` (identical to `harbor/environment/workspace`) and the
+The trial agent received a clean copy of the trial-time starter workspace at
+`model-trial/workspace` (the current `harbor/environment/workspace` differs in
+protected files refreshed after the trial; see `MODEL_TRIAL.md`) and the
 prompt below.  It had no access to the reference solution, hidden verifier,
 fault sources or hidden scene parameters.  It was told to use the local WSL
 toolchain for builds and to report its final state.  Host-specific absolute
@@ -18,8 +19,8 @@ You are the strong-model trial for a coding benchmark task. Solve the task
 below in a clean workspace; no reference solution is provided. Work only
 inside the trial workspace and its parent directory.
 
-Trial workspace: a clean copy of the starter (`<trial-workspace>`; the
-host-specific absolute path is redacted in this public copy).
+Trial workspace: a clean copy of the trial-time starter (`<trial-workspace>`;
+the host-specific absolute path is redacted in this public copy).
 
 First read `workspace/README.md`, `workspace/docs/SPEC.md`,
 `workspace/include/raster.h`, `workspace/tools/srbench.cpp` and `workspace/src/*`.

@@ -13,7 +13,7 @@ Criteria pass**; otherwise reward is 0.0 regardless of the numeric score.
 | Correctness | 35 | `correctness.scenes`, `correctness.determinism` |
 | Performance | 35 | `performance[].speedup` |
 | Code quality | 10 | `quality.*` (`quality_check.py`) |
-| Test quality | 10 | `test_quality.*` (candidate test + 3 faults) |
+| Test quality | 10 | `test_quality.*` (candidate probe + 4 correct controls + 6 fault cases) |
 | Scope of change | 5 | `scope.*` (`scope_check.py`) |
 | Code style | 5 | `style.*` (`style_check.py`) |
 | **Total** | **100** | `scores.total` |
@@ -157,7 +157,8 @@ correct reference or the baseline and therefore BC-3.
 
 Protected files (hashes compared with the trusted starter, see
 `scope_check.py`): `.gitignore`, `Makefile`, `README.md`, `docs/SPEC.md`,
-`include/raster.h`, `tools/srbench.cpp`, `tests/check_public.py`.
+`include/raster.h`, `src/render_api.cpp`, `tools/srbench.cpp`,
+`tests/check_public.py`.
 
 - All protected files unchanged: 3 points.
 - No added file outside `src/**` and `tests/test_optimized.py`: 2 points.

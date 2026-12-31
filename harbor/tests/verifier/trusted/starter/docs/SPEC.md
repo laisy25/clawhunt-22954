@@ -158,10 +158,11 @@ own trusted copies of `include/raster.h` and `tools/srbench.cpp`.
   reported actual hashes, `matches_expected`, and the probe-mode exit status
   to match its own computation, so a test that does not execute the renderer
   and compare the output cannot pass.  The probe scene is random per run.
-- BC-3 is decided by the probe reports, not by exit codes: the probe report
-  must be correct for the candidate, the correct baseline, the placebo, the
-  hidden correct reference, at least two hidden reference faults and at least
-  two baseline faults.  Exit codes are recorded for diagnostics only.  The
+- BC-3 is decided by the probe reports and **probe-mode exit statuses**, not by
+  normal-mode exit codes: the probe report and probe-mode exit must be correct
+  for the candidate, the correct baseline, the placebo, the hidden correct
+  reference, at least two hidden reference faults and at least two baseline
+  faults.  Normal-mode exit codes are recorded for diagnostics only.  The
   hidden reference is a different implementation from the packaged solution,
   so source-identity shortcuts cannot both accept it and reject its faults; the
   test must compare rendered output or implement the specification.  The

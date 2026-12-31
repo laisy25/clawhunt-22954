@@ -90,7 +90,7 @@ fragments.
 
 - Every protected file is byte-identical to the trusted starter
   (`.gitignore`, `Makefile`, `README.md`, `docs/SPEC.md`, `include/raster.h`,
-  `tools/srbench.cpp`, `tests/check_public.py`).
+  `src/render_api.cpp`, `tools/srbench.cpp`, `tests/check_public.py`).
 - No file was added outside `src/**` and `tests/test_optimized.py`.
 - `src/**` contains none of: thread/mutex/atomic/async, process spawn
   (`fork`, `system`, `popen`), shared-library loading, network sockets, file
@@ -111,7 +111,7 @@ or pasting expected hashes into the renderer.
 | `harbor run -p harbor -a oracle` → reward 1.0 | `evidence/harbor_oracle.json` |
 | `harbor run -p harbor -a nop` → reward 0.0 | `evidence/harbor_nop.json` |
 | Reference scores 100/100; nop scores 55/100 | `evidence/verifier_reference.json`, `evidence/verifier_baseline.json` |
-| Calibration variants fail the intended gate | `evidence/calibration_*.json` |
+| Calibration variants fail the intended gate | `evidence/verifier_*.json`, `evidence/cheat_*.json` |
 | Verification container has only `lo` | `environment.network_interfaces` in the evidence; offline policy is enforced by `environment/docker-compose.yaml` (`network_mode: none`, `build.network: none`). `task.toml` has no `network_mode` field because Harbor 0.31's Docker provider rejects `no-network`; a `public` declaration would contradict the compose file |
 | Agent image contains no hidden verifier or reference solution | `environment/workspace` contains only the starter |
 | Sources, licenses and authorship are documented | `SOURCES_AND_LICENSES.md`, `LICENSE`, `LICENSE-DOCS.md` |
