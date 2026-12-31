@@ -84,9 +84,10 @@ protected-file hashes matched:
    - before: `8267817b1ba7fd904dab8a22e109e68e88a743ac51241e5b6b22ae63a4f9adba`
    - after:  `6cfbdd465ca51740fbc7095010c1dbc51df811462bbd670d2e429e9f261fcac1`
 
-The model's `src/raster.cpp` and `tests/test_optimized.py` were not changed in
-substance; `src/raster.cpp` only received the mechanical API rename described
-below.  Scoring history: 95/100 (BC-4 only, `check_public.py` drift), then
+The model's `src/raster.cpp` only received the mechanical API rename described
+below; `tests/test_optimized.py` gained the probe-mode block described below
+(its original semantic checks are unchanged).  Scoring history: 95/100 (BC-4
+only, `check_public.py` drift), then
 100/100 after that file was refreshed (before the control gates existed), then
 97/100 (BC-4 only, `SPEC.md` drift), then 100/100 after the baseline control,
 then **100/100, resolved=true** after the placebo / negative controls, and
@@ -111,9 +112,10 @@ against controlled renderers without exposing verifier state:
 - The trial's `src/raster.cpp` was renamed mechanically
   (`render_scene` → `softraster_render_impl`); its `include/raster.h`,
   `src/render_api.cpp`, `README.md` and `docs/SPEC.md` were refreshed to the
-  final versions.  The model's `tests/test_optimized.py` is untouched and
-  still calls `render_scene()`, so it runs against the hidden correct
-  reference and reference-fault controls like any candidate test.
+  final versions.  The model's `tests/test_optimized.py` is unchanged except
+  for the probe-mode block described below and still calls `render_scene()`,
+  so it runs against the hidden correct reference and reference-fault controls
+  like any candidate test.
 - Re-scored with the final verifier: **100/100, resolved=true**, all controls
   pass, 3/3 faults (`evidence/model_trial/result.json`).  Output semantics and
   the model's algorithm are unchanged.

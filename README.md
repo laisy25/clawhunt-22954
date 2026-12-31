@@ -101,10 +101,19 @@ reference evidence shows 3.67x / 4.10x / 3.29x).
   case runs in its own short-lived random directory, in random order, with
   shared writable directories pruned between runs and the test executed as
   `nobody`; the verifier tree (`/tests`) and `/solution` are root-only while
-  tests run.  Cheat samples all fail BC-3/BC-2/BC-4 as applicable:
-  path-name, fixed source-hash, no-render `/tmp` counter, source-hash +
-  single `srbench`, prebuilt `bin/libsoftraster.so` hijack, and reading
-  `/tests` — `evidence/cheat_*.json`, all `resolved=false`.
+  tests run.  Cheat samples all fail BC-3/BC-2/BC-4 as applicable: path-name,
+  fixed source-hash, no-render `/tmp` counter, source-hash + single `srbench`,
+  prebuilt `bin/libsoftraster.so` hijack, reading `/tests`, fake probe report,
+  and "correct probe report but source-classified probe exit" —
+  `evidence/cheat_*.json`, all `resolved=false`.
+- **BC-3 scope limitation (disclosed):** the verifier evaluates only the
+  probe path (render the random scene, compare its hashes with the supplied
+  expected hashes, and make the probe-mode exit follow that comparison).  It
+  does not inspect or score the candidate's normal-mode assertions or exit
+  logic, so a short script whose normal mode exits 0 but whose probe path is
+  correct can pass BC-3.  If the buyer requires proof that a standalone
+  regression suite catches defects, that needs a separate agreement; the
+  delivered contract states exactly what BC-3 measures.
 
 ## Layout
 
