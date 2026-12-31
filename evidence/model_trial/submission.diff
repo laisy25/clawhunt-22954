@@ -363,8 +363,8 @@ diff -ruN '--exclude=bin' '--exclude=__pycache__' final/harbor/environment/works
  }
 diff -ruN '--exclude=bin' '--exclude=__pycache__' final/harbor/environment/workspace/tests/test_optimized.py model-trial/workspace/tests/test_optimized.py
 --- final/harbor/environment/workspace/tests/test_optimized.py	1970-01-01 08:00:00.000000000 +0800
-+++ model-trial/workspace/tests/test_optimized.py	2026-12-31 14:33:09.306361000 +0800
-@@ -0,0 +1,273 @@
++++ model-trial/workspace/tests/test_optimized.py	2026-12-31 15:09:04.636184500 +0800
+@@ -0,0 +1,276 @@
 +#!/usr/bin/env python3
 +"""Semantic tests for the SoftRaster renderer.
 +
@@ -607,9 +607,12 @@ diff -ruN '--exclude=bin' '--exclude=__pycache__' final/harbor/environment/works
 +             str(spec["height"]), str(spec["triangles"]), "1"],
 +            cwd=str(ROOT), capture_output=True, text=True, check=True)
 +        data = json.loads(proc.stdout.strip().splitlines()[-1])
++        matches = (data["rgba_fnv1a"] == spec.get("rgba_fnv1a") and
++                   data["depth_fnv1a"] == spec.get("depth_fnv1a"))
 +        Path(report).write_text(json.dumps({
 +            "rgba_fnv1a": data["rgba_fnv1a"],
 +            "depth_fnv1a": data["depth_fnv1a"],
++            "matches_expected": matches,
 +        }), encoding="utf-8")
 +        return True
 +    except Exception as exc:  # noqa: BLE001

@@ -1,1 +1,1 @@
-reference speedups: seed 101=3.641x, seed 202=3.303x, seed 303=3.248x
+reference speedups: seed 101=3.199x, seed 202=3.33x, seed 303=3.179x

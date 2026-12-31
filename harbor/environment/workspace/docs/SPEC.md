@@ -129,9 +129,11 @@ own trusted copies of `include/raster.h` and `tools/srbench.cpp`.
   deterministic and lives in `tools/srbench.cpp` (trusted). Hidden scenes use
   seeds, sizes and triangle counts that are not present in the workspace.
 - For each scene the harness renders `reps = 5` times inside one process and
-  reports the median render time (warm-up excluded by using the median).
-- Speedup = baseline median / candidate median, measured in the same
-  container, back to back, with `cpus = 1`.
+  reports the median render time (warm-up excluded by using the median).  For
+  hidden scoring scenes the verifier runs three interleaved baseline/candidate
+  pairs and takes the median of the three ratios, reducing host-noise swings.
+- Speedup = median of the three baseline/candidate median-time ratios, measured
+  in the same container, back to back, with `cpus = 1`.
 - The correctness check compares FNV-1a 64 hashes of the RGBA buffer and of
   the depth buffer against the pristine baseline; both must match exactly.
 - Required performance: at least **2.5x** on each hidden scoring scene.
@@ -144,12 +146,17 @@ own trusted copies of `include/raster.h` and `tools/srbench.cpp`.
   test process runs as `nobody`; the verifier tree (`/tests`) and `/solution`
   are root-only while it runs.
 - In every such run the verifier also sets `SOFTRASTER_PROBE` to a JSON file
-  containing a random probe scene `{seed, width, height, triangles}` and
-  `SOFTRASTER_REPORT` to a writable path.  The test must render that scene and
-  write `{"rgba_fnv1a": ..., "depth_fnv1a": ...}` with the observed values.
-  The verifier independently runs the same scene on the same case binary and
-  requires the reported hashes to match, so a test that does not execute the
-  renderer cannot pass.  The probe scene is random per run.
+  containing a random probe scene `{seed, width, height, triangles}`, two
+  expected hashes `rgba_fnv1a`/`depth_fnv1a`, and `SOFTRASTER_REPORT` to a
+  writable path.  The test must render that scene and write its observed
+  `rgba_fnv1a`/`depth_fnv1a` plus `matches_expected` (whether both observed
+  hashes equal the probe's expected hashes).  The expected hashes are not
+  always correct: the verifier deliberately supplies wrong expected hashes in
+  some correct cases, so the verdict cannot be guessed from the source role.
+  The verifier independently runs the same scene and requires both the
+  reported actual hashes and `matches_expected` to match its own computation,
+  so a test that does not execute the renderer and compare the output cannot
+  pass.  The probe scene is random per run.
 - The test must pass (exit 0 and matching probe report) on the candidate, the
   correct baseline, the placebo and the hidden correct reference, and fail
   (non-zero exit and matching probe report) on at least two of the hidden

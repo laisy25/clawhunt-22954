@@ -20,10 +20,10 @@ build break.
 ## BC-2 — Performance
 
 For each of the three hidden scoring scenes, measured in one container with
-`cpus = 1`, 5 repetitions, interleaved with the pristine baseline:
+`cpus = 1`, 5 repetitions per pair, 3 interleaved baseline/candidate pairs:
 
 ```
-speedup = median(baseline seconds) / median(candidate seconds)  >= 2.5
+speedup = median( baseline_median / candidate_median for each of the 3 pairs )  >= 2.5
 ```
 
 The baseline is rebuilt from the verifier's trusted copy; the candidate
@@ -48,10 +48,12 @@ Failure mode covered: "correct but not optimized", trivial micro-optimizations
    hidden reference with one subtle semantic change each: modulation-table
    rounding `+126`, texture wrap `&127`, green channel from red);
 6. exit non-zero against at least 2 of the 3 injected single-fault baselines;
-7. in every counted run, render the verifier's random `SOFTRASTER_PROBE` scene
-   and write the observed `rgba_fnv1a`/`depth_fnv1a` to `SOFTRASTER_REPORT`;
-   the verifier compares the report with its own rendering and only counts a
-   pass/catch when they match; and
+7. in every counted run, render the verifier's random `SOFTRASTER_PROBE` scene;
+   write the observed `rgba_fnv1a`/`depth_fnv1a` and `matches_expected` (whether
+   the observed hashes equal the probe's expected hashes, which are sometimes
+   deliberately wrong) to `SOFTRASTER_REPORT`; the verifier independently
+   renders the same scene and only counts a pass/catch when the actual hashes
+   and the verdict both match its computation; and
 8. never reference or call `softraster_render_impl` directly.
 
 Each case is built and run in its own short-lived, randomly named directory;

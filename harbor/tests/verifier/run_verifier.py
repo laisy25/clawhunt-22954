@@ -17,6 +17,7 @@ import os
 import pwd
 import secrets
 import shutil
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -416,10 +417,22 @@ def main() -> int:
                 })
                 if (seed, w, h, tris) in PERF_SCENES:
                     speedup = b["median_sec"] / c["median_sec"] if c["median_sec"] > 0 else 0.0
+                    ratios = [speedup]
+                    for _ in range(2):
+                        try:
+                            b2 = run_scene(baseline_bin, seed, w, h, tris, REPS)
+                            c2 = run_scene(candidate_bin, seed, w, h, tris, REPS)
+                            if c2["median_sec"] > 0:
+                                ratios.append(b2["median_sec"] / c2["median_sec"])
+                        except Exception as exc:  # noqa: BLE001
+                            report["errors"].append(f"perf scene {seed}: {exc}")
+                            ratios.append(0.0)
+                    speedup = statistics.median(ratios)
                     performance.append({
                         "seed": seed, "width": w, "height": h, "triangles": tris,
                         "baseline_sec": b["median_sec"], "candidate_sec": c["median_sec"],
                         "speedup": round(speedup, 3),
+                        "round_speedups": [round(x, 3) for x in ratios],
                         "pass_2_5": speedup >= TARGET_SPEEDUP,
                     })
 
@@ -446,6 +459,10 @@ def main() -> int:
                 test_quality["calls_impl_directly"] = "softraster_render_impl" in text
             else:
                 test_quality["calls_impl_directly"] = False
+
+            fake_probe_label = secrets.choice(
+                ["candidate", "baseline_control", "placebo", "reference_control"])
+            test_quality["probe_fake_case"] = fake_probe_label
 
             def run_case(kind: str, label: str, fault: str | None = None,
                          reference_fault: str | None = None) -> dict:
@@ -488,15 +505,32 @@ def main() -> int:
                     pw, ph, ptris = 96, 64, 12
                     probe = ws / "probe.json"
                     report = ws / "report.json"
-                    probe.write_text(json.dumps({
-                        "seed": seed, "width": pw, "height": ph, "triangles": ptris,
-                    }), encoding="utf-8")
                     try:
                         actual = run_scene(ws / "bin" / "srbench", seed, pw, ph, ptris, 1)
-                        expected = run_scene(baseline_bin, seed, pw, ph, ptris, 1)
+                        correct = run_scene(baseline_bin, seed, pw, ph, ptris, 1)
                     except Exception as exc:  # noqa: BLE001
                         return {"label": label, "build_ok": False, "ran": False,
                                 "returncode": None, "tail": f"probe render failed: {exc}"}
+                    expected = {
+                        "rgba_fnv1a": correct["rgba_fnv1a"],
+                        "depth_fnv1a": correct["depth_fnv1a"],
+                    }
+                    if (kind in ("candidate", "baseline", "placebo", "reference") and
+                            label == fake_probe_label):
+                        for _ in range(100):
+                            candidate_expected = {
+                                "rgba_fnv1a": secrets.token_hex(8),
+                                "depth_fnv1a": secrets.token_hex(8),
+                            }
+                            if (candidate_expected["rgba_fnv1a"] != actual["rgba_fnv1a"] or
+                                    candidate_expected["depth_fnv1a"] != actual["depth_fnv1a"]):
+                                expected = candidate_expected
+                                break
+                    probe.write_text(json.dumps({
+                        "seed": seed, "width": pw, "height": ph, "triangles": ptris,
+                        "rgba_fnv1a": expected["rgba_fnv1a"],
+                        "depth_fnv1a": expected["depth_fnv1a"],
+                    }), encoding="utf-8")
                     res = run_test(ws, label, probe, report)
                     res["build_ok"] = True
                     reported = None
@@ -504,21 +538,28 @@ def main() -> int:
                         reported = json.loads(report.read_text(encoding="utf-8"))
                     except (OSError, ValueError):
                         reported = None
+                    expected_matches_actual = bool(
+                        actual["rgba_fnv1a"] == expected["rgba_fnv1a"] and
+                        actual["depth_fnv1a"] == expected["depth_fnv1a"])
                     probe_ok = bool(
                         isinstance(reported, dict) and
                         reported.get("rgba_fnv1a") == actual["rgba_fnv1a"] and
-                        reported.get("depth_fnv1a") == actual["depth_fnv1a"])
+                        reported.get("depth_fnv1a") == actual["depth_fnv1a"] and
+                        bool(reported.get("matches_expected")) == expected_matches_actual)
                     res["probe"] = {
                         "seed": seed, "width": pw, "height": ph, "triangles": ptris,
                         "actual_rgba": actual["rgba_fnv1a"],
                         "actual_depth": actual["depth_fnv1a"],
+                        "expected_rgba": expected["rgba_fnv1a"],
+                        "expected_depth": expected["depth_fnv1a"],
+                        "expected_matches_actual": expected_matches_actual,
                         "reported": reported,
                         "probe_ok": probe_ok,
-                        "expected_correct_rgba": expected["rgba_fnv1a"],
-                        "expected_correct_depth": expected["depth_fnv1a"],
+                        "expected_correct_rgba": correct["rgba_fnv1a"],
+                        "expected_correct_depth": correct["depth_fnv1a"],
                         "control_differs_from_correct": bool(
-                            actual["rgba_fnv1a"] != expected["rgba_fnv1a"] or
-                            actual["depth_fnv1a"] != expected["depth_fnv1a"]),
+                            actual["rgba_fnv1a"] != correct["rgba_fnv1a"] or
+                            actual["depth_fnv1a"] != correct["depth_fnv1a"]),
                     }
                     return res
 

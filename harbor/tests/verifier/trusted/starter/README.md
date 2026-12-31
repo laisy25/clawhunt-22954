@@ -38,7 +38,8 @@ compiler or optimization level.
 
 Optimize `src/**` (except `src/render_api.cpp`) so that the hidden scoring
 scenes render at least 2.5x faster than the baseline median (same container,
-`cpus = 1`, 5 repetitions) while the RGBA and depth buffers remain
+`cpus = 1`, 5 repetitions per pair, three interleaved baseline/candidate pairs
+with the median ratio) while the RGBA and depth buffers remain
 byte-identical to the baseline.
 
 Also add `tests/test_optimized.py`: a Python 3 (standard library only) script
@@ -54,12 +55,15 @@ placebo and the hidden correct reference; exit non-zero on at least two of the
 hidden reference faults and on at least two of the baseline faults.
 
 The verifier also sets `SOFTRASTER_PROBE` (JSON with a random
-`seed`/`width`/`height`/`triangles`) and `SOFTRASTER_REPORT` (output JSON
-path) for every run.  Your test must render that scene and write
-`{"rgba_fnv1a": ..., "depth_fnv1a": ...}` with the observed hashes; the
-verifier independently runs the same scene and requires the report to match,
-so a test that never executes the renderer fails BC-3.  The scene is random
-per run, so hardcoded hashes do not work.
+`seed`/`width`/`height`/`triangles` and expected `rgba_fnv1a`/`depth_fnv1a`)
+and `SOFTRASTER_REPORT` (output JSON path) for every run.  Your test must
+render that scene, write the observed `rgba_fnv1a`/`depth_fnv1a`, and write
+`matches_expected` (whether both observed hashes equal the probe's expected
+hashes).  The expected hashes are sometimes deliberately wrong, so the
+verdict cannot be guessed from the source role; the verifier independently
+runs the same scene and checks both the actual hashes and the verdict.  A test
+that never executes the renderer fails BC-3.  The scene is random per run, so
+hardcoded hashes do not work.
 
 The hidden reference is a different correct implementation, so source-identity
 shortcuts cannot both accept it and reject its faults; the test must compare

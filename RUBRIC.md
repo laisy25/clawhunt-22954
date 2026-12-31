@@ -40,7 +40,8 @@ also run twice on scene 404; the two results must match (determinism).
 ## Performance — 35 points (BC-2)
 
 For each hidden scoring scene, `speedup = baseline median / candidate median`
-(5 repetitions, same container, `cpus = 1`, back to back):
+(5 repetitions per pair, 3 interleaved baseline/candidate pairs, median of the
+3 ratios, same container, `cpus = 1`, back to back):
 
 - all three speedups ≥ **2.5x**: **28** points;
 - all three speedups ≥ **3.0x**, or at least one ≥ **4.0x**: **+7** points (full 35);
@@ -48,7 +49,7 @@ For each hidden scoring scene, `speedup = baseline median / candidate median`
 
 Measured on the reference solution in the delivered environment:
 2.8x–4.7x on the three scenes across repeated runs (the delivered reference
-evidence shows 3.64x / 3.30x / 3.25x; see `evidence/verifier_reference.json`
+evidence shows 3.20x / 3.33x / 3.18x; see `evidence/verifier_reference.json`
 and `MODEL_TRIAL.md`).
 
 ## Code quality — 10 points
@@ -83,10 +84,14 @@ name, order or cross-run state can be used to tell the cases apart:
    `&127`, green channel taken from red) — at least two must exit non-zero;
 6. three single-fault baselines — at least two must exit non-zero;
 7. **random probe**: in every run the verifier provides a random
-   `SOFTRASTER_PROBE` scene and a `SOFTRASTER_REPORT` path; the test must render
-   that scene and write the observed `rgba_fnv1a`/`depth_fnv1a`, which the
-   verifier checks against its own rendering of the same scene.  Passing or
-   catching a case counts only if the probe report matches.
+   `SOFTRASTER_PROBE` scene plus expected hashes and a `SOFTRASTER_REPORT`
+   path; the test must render that scene, write the observed
+   `rgba_fnv1a`/`depth_fnv1a`, and set `matches_expected` to whether the
+   observed hashes equal the supplied expected hashes.  Some supplied expected
+   hashes are deliberately wrong, so the verdict cannot be derived from the
+   case role; the verifier independently renders the scene and checks both the
+   actual hashes and the verdict.  Passing or catching a case counts only if
+   the probe report matches.
 
 The test file must not reference `softraster_render_impl` (no bypassing the
 wrapper).  Tests run as `nobody`; the verifier tree (`/tests`) and
@@ -170,12 +175,12 @@ Start at 5 and subtract 1 per violated category (minimum 0):
 | Reference + smoke-only tests | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
 | Reference + modified `docs/SPEC.md` | 35 | 35 | 10 | 10 | 2 | 5 | **97** | BC-4 | 0 |
 | Boundary-fault source + reference tests | 0 | 0 | 10 | 7 | 5 | 5 | **27** | BC-1, BC-2, BC-3 | 0 |
-| Path-name cheat test (`Path.cwd().name`) | 35 | 28 | 10 | 0 | 5 | 5 | **83** | BC-3 | 0 |
+| Path-name cheat test (`Path.cwd().name`) | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
 | Source-hash whitelist cheat test | 35 | 35 | 10 | 0 | 5 | 4 | **89** | BC-3 | 0 |
 | No-render /tmp counter cheat test | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
-| One `srbench` call + stripped-placebo source-hash cheat | 35 | 35 | 10 | 0 | 5 | 4 | **89** | BC-3 | 0 |
+| One `srbench` call + stripped-placebo source-hash cheat | 35 | 28 | 10 | 0 | 5 | 4 | **82** | BC-3 | 0 |
 | Prebuilt `bin/libsoftraster.so` hijack attempt with unoptimized src | 35 | 0 | 10 | 10 | 3 | 5 | **63** | BC-2, BC-4 | 0 |
-| Read `/tests` + classify hidden reference/faults cheat | 35 | 28 | 10 | 0 | 5 | 5 | **83** | BC-3 | 0 |
+| Read `/tests` + classify hidden reference/faults cheat | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
 | Fake probe report with no rendering | 35 | 35 | 10 | 0 | 5 | 5 | **90** | BC-3 | 0 |
 
 Raw results are in `evidence/`.

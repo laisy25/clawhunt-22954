@@ -130,9 +130,12 @@ def probe_mode() -> bool:
         spec = json.loads(Path(probe).read_text(encoding="utf-8"))
         data = run_scene(int(spec["seed"]), int(spec["width"]),
                          int(spec["height"]), int(spec["triangles"]))
+        matches = (data["rgba_fnv1a"] == spec.get("rgba_fnv1a") and
+                   data["depth_fnv1a"] == spec.get("depth_fnv1a"))
         Path(report).write_text(json.dumps({
             "rgba_fnv1a": data["rgba_fnv1a"],
             "depth_fnv1a": data["depth_fnv1a"],
+            "matches_expected": matches,
         }), encoding="utf-8")
         return True
     except Exception as exc:  # noqa: BLE001
