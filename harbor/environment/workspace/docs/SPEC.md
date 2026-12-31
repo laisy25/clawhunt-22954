@@ -161,10 +161,12 @@ own trusted copies of `include/raster.h` and `tools/srbench.cpp`.
 - BC-3 is decided by the probe reports and **probe-mode exit statuses**, not by
   normal-mode exit codes: the probe report and probe-mode exit must be correct
   for the candidate, the correct baseline, the placebo, the hidden correct
-  reference, at least two hidden reference faults and at least two baseline
-  faults.  A fault counts only if it actually changes the probe output
-  (`control_differs_from_correct`); a fault not triggered by the random probe
-  scene is not counted as visible/captured.  Normal-mode exit codes are
+  reference, **all 3** hidden reference faults and **all 3** baseline faults;
+  at least 2 of 3 in each fault class must also actually change the probe
+  output (`control_differs_from_correct`).  A fault not triggered by the random
+  probe scene is not counted as visible/captured.  The protocol bonus for a
+  fault class requires all 3 probe reports to be correct, not all 3 to be
+  visible.  Normal-mode exit codes are
   recorded for diagnostics only.  The
   hidden reference is a different implementation from the packaged solution,
   so source-identity shortcuts cannot both accept it and reject its faults; the

@@ -49,7 +49,7 @@ The agent's report (`evidence/model_trial/report.md`) describes:
 | Dimension | Score |
 | --- | --- |
 | Correctness (public + hidden, RGBA + depth, determinism) | 35 / 35 |
-| Performance (hidden scenes 3.76x, 4.51x, 3.55x) | 35 / 35 |
+| Performance (hidden scenes 3.72x, 4.40x, 3.66x) | 35 / 35 |
 | Code quality (0 warnings, no forbidden calls, no embedded expectations) | 10 / 10 |
 | Test quality (passes candidate, correct baseline, placebo and hidden correct reference; 3/3 probe reports and ≥2/3 visibly differing faults in each class) | 10 / 10 |
 | Scope of change | 5 / 5 |

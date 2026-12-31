@@ -62,10 +62,13 @@ hashes equal the probe's expected hashes), and exit 0 if and only if
 `matches_expected` is true.  The expected hashes are sometimes deliberately
 wrong, so the verdict and exit status cannot be guessed from the source role;
 the verifier independently runs the same scene and checks the actual hashes,
-the verdict and the probe-mode exit.  The probe report and probe-mode exit
-must be correct for the candidate, the correct baseline, the placebo, the
-hidden correct reference, at least two hidden reference faults and at least
-two baseline faults.  A test that never executes the renderer fails BC-3.
+the verdict and the probe-mode exit.  BC-3 requires the probe report and
+probe-mode exit to be correct for the candidate, the correct baseline, the
+placebo, the hidden correct reference, **all 3** hidden reference faults and
+**all 3** baseline faults; at least 2 of 3 in each fault class must also
+actually change the probe output (`control_differs_from_correct`).  The
+protocol bonus for a fault class requires all 3 probe reports to be correct,
+not all 3 to be visible.  A test that never executes the renderer fails BC-3.
 The scene is random per run, so hardcoded hashes do not work.
 
 The hidden reference is a different correct implementation, so source-identity
